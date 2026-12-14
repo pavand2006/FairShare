@@ -19,13 +19,14 @@
   - `com.fairshare.repository` — `UserRepository` (`findByEmail`, `existsByEmail`).
   - `com.fairshare.security` — `FairShareUserDetails`.
   - `com.fairshare.service` — `UserService` (email normalization, BCrypt hashing, `UserDetailsService`) and `DuplicateEmailException`.
-  - `src/main/resources/templates` — `index.html`, `login.html`, `register.html`, `dashboard.html`.
-  - `src/main/resources/static` — `css/style.css` (emerald-green fintech theme), `js/app.js`.
+  - `src/main/resources/templates` — `index.html`, `login.html`, `register.html`, `dashboard.html`, and `fragments/layout.html` (reusable sidebar & header).
+  - `src/main/resources/static` — `css/style.css` (emerald-green, off-white, and charcoal fintech theme), `js/app.js` (mobile navigation drawer).
   - `src/main/resources/application.properties` — App, JPA, persistent H2 config, H2 console disabled.
 
 ## Current Progress
 - Stage 1 complete: Spring Boot 3.4.3, Java 21, Maven Wrapper, persistent H2, landing page.
 - Stage 2 complete: Spring Security session-based authentication, registration with validation & duplicate email handling, email normalization, BCrypt password hashing, protected `/dashboard`, POST `/logout`, H2 console disabled, emerald-green responsive UI.
+- Stage 3 complete: Responsive fintech dashboard UI with reusable Thymeleaf sidebar/header fragments, mobile drawer, zero-balance summary cards (`$0.00`), disabled coming-soon actions (`Create Group`, `Add Expense`), and empty states for Groups and Recent Activity.
 
 ## Development Rules
 - Stick to the approved stack: Java 21, Spring Boot 3.x, Thymeleaf, HTML/CSS/JS, Spring Data JPA, H2, Jakarta Validation.

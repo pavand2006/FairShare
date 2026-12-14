@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<!-- Reusable Sidebar Fragment -->
+<aside th:fragment="sidebar(activePage)" id="app-sidebar" class="sidebar" aria-label="Primary navigation">
+    <div class="sidebar-brand">
+        <a th:href="@{/dashboard}" class="sidebar-logo">
+            <span class="logo-badge">F</span>
+            <span class="logo-text">FairShare</span>
+        </a>
+        <button type="button" class="sidebar-close" id="sidebar-close" aria-label="Close navigation menu">&times;</button>
+    </div>
+
+    <nav class="sidebar-nav">
+        <a th:href="@{/dashboard}"
+           class="nav-item"
+           th:classappend="${activePage == 'overview'} ? ' is-active' : ''">
+            <span class="nav-label">Overview</span>
+        </a>
+
+        <span class="nav-item is-disabled" aria-disabled="true" title="Coming soon">
+            <span class="nav-label">Groups</span>
+            <span class="nav-badge">Soon</span>
+        </span>
+
+        <span class="nav-item is-disabled" aria-disabled="true" title="Coming soon">
+            <span class="nav-label">Expenses</span>
+            <span class="nav-badge">Soon</span>
+        </span>
+
+        <span class="nav-item is-disabled" aria-disabled="true" title="Coming soon">
+            <span class="nav-label">Activity</span>
+            <span class="nav-badge">Soon</span>
+        </span>
+
+        <span class="nav-item is-disabled" aria-disabled="true" title="Coming soon">
+            <span class="nav-label">Settings</span>
+            <span class="nav-badge">Soon</span>
+        </span>
+    </nav>
+
+    <div class="sidebar-footer">
+        <form th:action="@{/logout}" method="post" class="logout-form">
+            <button type="submit" class="nav-item nav-logout">
+                <span class="nav-label">Logout</span>
+            </button>
+        </form>
+    </div>
+</aside>
+
+<!-- Reusable Header Fragment -->
+<header th:fragment="header(pageTitle, userName, userInitial)" class="topbar">
+    <div class="topbar-left">
+        <button type="button"
+                class="menu-toggle"
+                id="menu-toggle"
+                aria-label="Open navigation menu"
+                aria-controls="app-sidebar"
+                aria-expanded="false">
+            <span></span>
+            <span></span>
+            <span></span>
+        </button>
+        <div>
+            <h1 class="topbar-title" th:text="${pageTitle}">Overview</h1>
+            <p class="topbar-subtitle">Welcome back, <span th:text="${userName}">User</span></p>
+        </div>
+    </div>
+
+    <div class="topbar-right">
+        <div class="user-pill" aria-label="Signed in user">
+            <span class="user-avatar" th:text="${userInitial}">U</span>
+            <span class="user-name" th:text="${userName}">User</span>
+        </div>
+    </div>
+</header>
+
+</body>
+</html>

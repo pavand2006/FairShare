@@ -126,7 +126,21 @@ class AuthIntegrationTests {
 
         mockMvc.perform(get("/dashboard").session(session))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("Carol")));
+                .andExpect(content().string(containsString("Carol")))
+                .andExpect(content().string(containsString("Overview")))
+                .andExpect(content().string(containsString("Groups")))
+                .andExpect(content().string(containsString("Expenses")))
+                .andExpect(content().string(containsString("Activity")))
+                .andExpect(content().string(containsString("Settings")))
+                .andExpect(content().string(containsString("Logout")))
+                .andExpect(content().string(containsString("Total Balance")))
+                .andExpect(content().string(containsString("Amount Owed")))
+                .andExpect(content().string(containsString("Amount Receivable")))
+                .andExpect(content().string(containsString("$0.00")))
+                .andExpect(content().string(containsString("Create Group")))
+                .andExpect(content().string(containsString("Add Expense")))
+                .andExpect(content().string(containsString("No groups yet")))
+                .andExpect(content().string(containsString("No recent activity")));
 
         mockMvc.perform(post("/logout").with(csrf()).session(session))
                 .andExpect(status().is3xxRedirection())

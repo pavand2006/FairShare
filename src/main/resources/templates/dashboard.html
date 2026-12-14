@@ -3,20 +3,86 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Dashboard &mdash; FairShare</title>
+    <title>Overview &mdash; FairShare</title>
     <link rel="stylesheet" th:href="@{/css/style.css}">
 </head>
-<body>
-    <main class="card dashboard-card">
-        <div class="dashboard-header">
-            <span class="brand-mark">FairShare</span>
-            <form th:action="@{/logout}" method="post">
-                <button type="submit" class="btn btn-secondary">Log out</button>
-            </form>
+<body class="app-body">
+    <div class="sidebar-backdrop" id="sidebar-backdrop" hidden></div>
+
+    <div class="app-shell">
+        <div th:replace="~{fragments/layout :: sidebar(${activePage})}"></div>
+
+        <div class="app-main">
+            <div th:replace="~{fragments/layout :: header('Overview', ${userName}, ${userInitial})}"></div>
+
+            <main class="dashboard-content">
+                <section class="action-bar" aria-label="Quick actions">
+                    <div class="action-bar-copy">
+                        <h2 class="section-heading">Financial Snapshot</h2>
+                        <p class="section-subcopy">Your balances update automatically as groups and expenses are added.</p>
+                    </div>
+                    <div class="action-bar-buttons">
+                        <button type="button" class="btn btn-secondary" disabled title="Coming soon">
+                            Create Group <span class="btn-tag">Soon</span>
+                        </button>
+                        <button type="button" class="btn btn-primary" disabled title="Coming soon">
+                            Add Expense <span class="btn-tag btn-tag-light">Soon</span>
+                        </button>
+                    </div>
+                </section>
+
+                <section class="summary-grid" aria-label="Balance summary">
+                    <article class="stat-card stat-card-featured">
+                        <div class="stat-label">Total Balance</div>
+                        <div class="stat-value" th:text="${totalBalance}">$0.00</div>
+                        <div class="stat-note">All settled up</div>
+                    </article>
+
+                    <article class="stat-card">
+                        <div class="stat-label">Amount Owed</div>
+                        <div class="stat-value" th:text="${amountOwed}">$0.00</div>
+                        <div class="stat-note">No pending debts</div>
+                    </article>
+
+                    <article class="stat-card">
+                        <div class="stat-label">Amount Receivable</div>
+                        <div class="stat-value" th:text="${amountReceivable}">$0.00</div>
+                        <div class="stat-note">No incoming settlements</div>
+                    </article>
+                </section>
+
+                <section class="panels-grid" aria-label="Groups and recent activity">
+                    <article class="panel">
+                        <div class="panel-header">
+                            <h2>Your Groups</h2>
+                            <span class="pill-muted">0 active</span>
+                        </div>
+                        <div class="empty-state">
+                            <div class="empty-icon" aria-hidden="true">&#9671;</div>
+                            <h3>No groups yet</h3>
+                            <p>Create a group to split rent, trips, or shared dinners with friends and keep every balance transparent.</p>
+                            <button type="button" class="btn btn-secondary" disabled title="Coming soon">
+                                Create Group (Coming Soon)
+                            </button>
+                        </div>
+                    </article>
+
+                    <article class="panel">
+                        <div class="panel-header">
+                            <h2>Recent Activity</h2>
+                            <span class="pill-muted">Up to date</span>
+                        </div>
+                        <div class="empty-state">
+                            <div class="empty-icon" aria-hidden="true">&#8644;</div>
+                            <h3>No recent activity</h3>
+                            <p>When you record expenses or settle up with group members, your transaction history will appear here.</p>
+                        </div>
+                    </article>
+                </section>
+            </main>
         </div>
-        <h1>Hello, <span th:text="${userName}">User</span></h1>
-        <p class="subtitle">You are signed in to FairShare. Expense groups and balances are coming in the next stage.</p>
-    </main>
+    </div>
+
     <script th:src="@{/js/app.js}" defer></script>
 </body>
 </html>
