@@ -104,6 +104,38 @@
                     </ul>
                 </section>
 
+                <section class="panel" aria-label="Suggested settlements">
+                    <div class="panel-header">
+                        <div>
+                            <h2>Suggested Settlements</h2>
+                            <p class="section-subcopy">Recommended repayments to settle up. These are suggestions only, not completed payments.</p>
+                        </div>
+                        <span class="pill-muted"
+                              th:text="${#lists.size(settlementSuggestions)} + (${#lists.size(settlementSuggestions) == 1} ? ' transfer' : ' transfers')">0 transfers</span>
+                    </div>
+
+                    <div class="empty-state" th:if="${#lists.isEmpty(settlementSuggestions)}">
+                        <h3>Everyone is settled up</h3>
+                        <p>No repayments are needed right now.</p>
+                    </div>
+
+                    <ul class="member-list" th:if="${!#lists.isEmpty(settlementSuggestions)}">
+                        <li class="settlement-row"
+                            th:each="s : ${settlementSuggestions}"
+                            th:classappend="${s.fromUserId == currentUserId} ? ' settlement-owe' : (${s.toUserId == currentUserId} ? ' settlement-receive' : '')">
+                            <div class="settlement-parties">
+                                <strong th:text="${s.fromUserName}">Debtor</strong>
+                                <span class="settlement-arrow" aria-hidden="true">&rarr;</span>
+                                <strong th:text="${s.toUserName}">Creditor</strong>
+                                <span class="balance-badge balance-negative" th:if="${s.fromUserId == currentUserId}">You pay</span>
+                                <span class="balance-badge balance-positive" th:if="${s.toUserId == currentUserId}">You receive</span>
+                            </div>
+                            <div class="settlement-amount"
+                                 th:text="'₹' + ${#numbers.formatDecimal(s.amount, 1, 'COMMA', 2, 'POINT')}">&#8377;0.00</div>
+                        </li>
+                    </ul>
+                </section>
+
                 <section class="panel" aria-label="Expense history">
                     <div class="panel-header">
                         <h2>Expenses</h2>

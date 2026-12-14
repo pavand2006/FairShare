@@ -8,6 +8,7 @@ import com.fairshare.model.GroupCategory;
 import com.fairshare.security.FairShareUserDetails;
 import com.fairshare.service.AlreadyGroupMemberException;
 import com.fairshare.service.BalanceService;
+import com.fairshare.service.DebtSimplificationService;
 import com.fairshare.service.ExpenseService;
 import com.fairshare.service.GroupService;
 import com.fairshare.service.InvalidInviteCodeException;
@@ -30,14 +31,17 @@ public class GroupController {
     private final GroupService groupService;
     private final ExpenseService expenseService;
     private final BalanceService balanceService;
+    private final DebtSimplificationService debtSimplificationService;
 
     public GroupController(
             GroupService groupService,
             ExpenseService expenseService,
-            BalanceService balanceService) {
+            BalanceService balanceService,
+            DebtSimplificationService debtSimplificationService) {
         this.groupService = groupService;
         this.expenseService = expenseService;
         this.balanceService = balanceService;
+        this.debtSimplificationService = debtSimplificationService;
     }
 
     @GetMapping
@@ -120,6 +124,8 @@ public class GroupController {
         model.addAttribute("detail", detail);
         model.addAttribute("expenses", expenseService.getGroupExpenses(id, userDetails.getId()));
         model.addAttribute("groupBalances", balanceService.calculateGroupBalances(id, userDetails.getId()));
+        model.addAttribute("settlementSuggestions", debtSimplificationService.suggestSettlements(id, userDetails.getId()));
+        model.addAttribute("currentUserId", userDetails.getId());
         return "groups/detail";
     }
 
