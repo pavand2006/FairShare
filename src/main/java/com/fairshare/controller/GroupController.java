@@ -1,0 +1,122 @@
+package com.fairshare.controller;
+
+import com.fairshare.dto.CreateGroupRequest;
+import com.fairshare.dto.GroupDetailView;
+import com.fairshare.dto.JoinGroupRequest;
+import com.fairshare.model.ExpenseGroup;
+import com.fairshare.model.GroupCategory;
+import com.fairshare.security.FairShareUserDetails;
+import com.fairshare.service.AlreadyGroupMemberException;
+import com.fairshare.service.GroupService;
+import com.fairshare.service.InvalidInviteCodeException;
+import jakarta.validation.Valid;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.validation.BindingResult;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+
+@Controller
+@RequestMapping("/groups")
+public class GroupController {
+
+    private final GroupService groupService;
+
+    public GroupController(GroupService groupService) {
+        this.groupService = groupService;
+    }
+
+    @GetMapping
+    public String listGroups(@AuthenticationPrincipal FairShareUserDetails userDetails, Model model) {
+        addUserHeaderModel(userDetails, model);
+        model.addAttribute("groups", groupService.getUserGroups(userDetails.getId()));
+        return "groups/list";
+    }
+
+    @GetMapping("/new")
+    public String createGroupForm(@AuthenticationPrincipal FairShareUserDetails userDetails, Model model) {
+        addUserHeaderModel(userDetails, model);
+        if (!model.containsAttribute("createGroupRequest")) {
+            model.addAttribute("createGroupRequest", new CreateGroupRequest());
+        }
+        model.addAttribute("categories", GroupCategory.values());
+        return "groups/create";
+    }
+
+    @PostMapping
+    public String createGroup(
+            @AuthenticationPrincipal FairShareUserDetails userDetails,
+            @Valid @ModelAttribute("createGroupRequest") CreateGroupRequest createGroupRequest,
+            BindingResult bindingResult,
+            Model model,
+            RedirectAttributes redirectAttributes) {
+
+        if (bindingResult.hasErrors()) {
+            addUserHeaderModel(userDetails, model);
+            model.addAttribute("categories", GroupCategory.values());
+            return "groups/create";
+        }
+
+        ExpenseGroup group = groupService.createGroup(userDetails.getId(), createGroupRequest);
+        redirectAttributes.addFlashAttribute("successMessage", "Group created. Share the invitation code with your members.");
+        return "redirect:/groups/" + group.getId();
+    }
+
+    @GetMapping("/join")
+    public String joinGroupForm(@AuthenticationPrincipal FairShareUserDetails userDetails, Model model) {
+        addUserHeaderModel(userDetails, model);
+        if (!model.containsAttribute("joinGroupRequest")) {
+            model.addAttribute("joinGroupRequest", new JoinGroupRequest());
+        }
+        return "groups/join";
+    }
+
+    @PostMapping("/join")
+    public String joinGroup(
+            @AuthenticationPrincipal FairShareUserDetails userDetails,
+            @Valid @ModelAttribute("joinGroupRequest") JoinGroupRequest joinGroupRequest,
+            BindingResult bindingResult,
+            Model model,
+            RedirectAttributes redirectAttributes) {
+
+        if (bindingResult.hasErrors()) {
+            addUserHeaderModel(userDetails, model);
+            return "groups/join";
+        }
+
+        try {
+            ExpenseGroup group = groupService.joinGroup(userDetails.getId(), joinGroupRequest.getInviteCode());
+            redirectAttributes.addFlashAttribute("successMessage", "You have joined " + group.getName() + ".");
+            return "redirect:/groups/" + group.getId();
+        } catch (InvalidInviteCodeException | AlreadyGroupMemberException ex) {
+            bindingResult.rejectValue("inviteCode", "invalid", ex.getMessage());
+            addUserHeaderModel(userDetails, model);
+            return "groups/join";
+        }
+    }
+
+    @GetMapping("/{id}")
+    public String groupDetails(
+            @PathVariable Long id,
+            @AuthenticationPrincipal FairShareUserDetails userDetails,
+            Model model) {
+
+        GroupDetailView detail = groupService.getGroupDetailForMember(id, userDetails.getId());
+        addUserHeaderModel(userDetails, model);
+        model.addAttribute("detail", detail);
+        return "groups/detail";
+    }
+
+    private void addUserHeaderModel(FairShareUserDetails userDetails, Model model) {
+        String displayName = userDetails != null ? userDetails.getName() : "User";
+        String initial = displayName.isBlank() ? "U" : displayName.substring(0, 1).toUpperCase();
+        model.addAttribute("userName", displayName);
+        model.addAttribute("userInitial", initial);
+        model.addAttribute("activePage", "groups");
+    }
+}

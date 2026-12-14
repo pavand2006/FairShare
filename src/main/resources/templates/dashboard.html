@@ -22,9 +22,8 @@
                         <p class="section-subcopy">Your balances update automatically as groups and expenses are added.</p>
                     </div>
                     <div class="action-bar-buttons">
-                        <button type="button" class="btn btn-secondary" disabled title="Coming soon">
-                            Create Group <span class="btn-tag">Soon</span>
-                        </button>
+                        <a th:href="@{/groups/new}" class="btn btn-secondary">Create Group</a>
+                        <a th:href="@{/groups/join}" class="btn btn-secondary">Join Group</a>
                         <button type="button" class="btn btn-primary" disabled title="Coming soon">
                             Add Expense <span class="btn-tag btn-tag-light">Soon</span>
                         </button>
@@ -34,19 +33,19 @@
                 <section class="summary-grid" aria-label="Balance summary">
                     <article class="stat-card stat-card-featured">
                         <div class="stat-label">Total Balance</div>
-                        <div class="stat-value" th:text="${totalBalance}">$0.00</div>
+                        <div class="stat-value" th:text="${totalBalance}">&#8377;0.00</div>
                         <div class="stat-note">All settled up</div>
                     </article>
 
                     <article class="stat-card">
                         <div class="stat-label">Amount Owed</div>
-                        <div class="stat-value" th:text="${amountOwed}">$0.00</div>
+                        <div class="stat-value" th:text="${amountOwed}">&#8377;0.00</div>
                         <div class="stat-note">No pending debts</div>
                     </article>
 
                     <article class="stat-card">
                         <div class="stat-label">Amount Receivable</div>
-                        <div class="stat-value" th:text="${amountReceivable}">$0.00</div>
+                        <div class="stat-value" th:text="${amountReceivable}">&#8377;0.00</div>
                         <div class="stat-note">No incoming settlements</div>
                     </article>
                 </section>
@@ -55,15 +54,34 @@
                     <article class="panel">
                         <div class="panel-header">
                             <h2>Your Groups</h2>
-                            <span class="pill-muted">0 active</span>
+                            <span class="pill-muted" th:text="${groupCount} + ' active'">0 active</span>
                         </div>
-                        <div class="empty-state">
+
+                        <div class="empty-state" th:if="${#lists.isEmpty(groups)}">
                             <div class="empty-icon" aria-hidden="true">&#9671;</div>
                             <h3>No groups yet</h3>
-                            <p>Create a group to split rent, trips, or shared dinners with friends and keep every balance transparent.</p>
-                            <button type="button" class="btn btn-secondary" disabled title="Coming soon">
-                                Create Group (Coming Soon)
-                            </button>
+                            <p>Create a group or join with an invitation code to start splitting shared bills.</p>
+                            <div class="actions">
+                                <a th:href="@{/groups/new}" class="btn btn-primary">Create Group</a>
+                                <a th:href="@{/groups/join}" class="btn btn-secondary">Join Group</a>
+                            </div>
+                        </div>
+
+                        <div class="group-list" th:if="${!#lists.isEmpty(groups)}">
+                            <a th:each="group : ${groups}"
+                               th:href="@{/groups/{id}(id=${group.id})}"
+                               class="group-row">
+                                <div class="group-row-main">
+                                    <div class="group-row-title" th:text="${group.name}">Group Name</div>
+                                    <div class="group-row-meta">
+                                        <span class="badge-category" th:text="${group.category.displayName}">Friends</span>
+                                        <span th:text="${group.memberCount} + (${group.memberCount == 1} ? ' member' : ' members')">1 member</span>
+                                    </div>
+                                </div>
+                                <span class="badge-role"
+                                      th:classappend="${group.userRole.name() == 'OWNER'} ? ' badge-owner' : ''"
+                                      th:text="${group.userRole}">OWNER</span>
+                            </a>
                         </div>
                     </article>
 

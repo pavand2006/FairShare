@@ -22,7 +22,7 @@ public class SecurityConfig {
         http
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers("/", "/login", "/register", "/css/**", "/js/**").permitAll()
-                .requestMatchers("/dashboard", "/dashboard/**").authenticated()
+                .requestMatchers("/dashboard", "/dashboard/**", "/groups", "/groups/**").authenticated()
                 .anyRequest().authenticated()
             )
             .formLogin(form -> form

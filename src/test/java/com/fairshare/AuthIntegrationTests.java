@@ -136,7 +136,7 @@ class AuthIntegrationTests {
                 .andExpect(content().string(containsString("Total Balance")))
                 .andExpect(content().string(containsString("Amount Owed")))
                 .andExpect(content().string(containsString("Amount Receivable")))
-                .andExpect(content().string(containsString("$0.00")))
+                .andExpect(content().string(containsString("₹0.00")))
                 .andExpect(content().string(containsString("Create Group")))
                 .andExpect(content().string(containsString("Add Expense")))
                 .andExpect(content().string(containsString("No groups yet")))

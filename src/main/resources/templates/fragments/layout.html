@@ -19,10 +19,11 @@
             <span class="nav-label">Overview</span>
         </a>
 
-        <span class="nav-item is-disabled" aria-disabled="true" title="Coming soon">
+        <a th:href="@{/groups}"
+           class="nav-item"
+           th:classappend="${activePage == 'groups'} ? ' is-active' : ''">
             <span class="nav-label">Groups</span>
-            <span class="nav-badge">Soon</span>
-        </span>
+        </a>
 
         <span class="nav-item is-disabled" aria-disabled="true" title="Coming soon">
             <span class="nav-label">Expenses</span>

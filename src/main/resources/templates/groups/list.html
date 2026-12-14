@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Groups &mdash; FairShare</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body class="app-body">
+    <div class="sidebar-backdrop" id="sidebar-backdrop" hidden></div>
+
+    <div class="app-shell">
+        <div th:replace="~{fragments/layout :: sidebar(${activePage})}"></div>
+
+        <div class="app-main">
+            <div th:replace="~{fragments/layout :: header('Groups', ${userName}, ${userInitial})}"></div>
+
+            <main class="dashboard-content">
+                <section class="action-bar" aria-label="Group actions">
+                    <div class="action-bar-copy">
+                        <h2 class="section-heading">Your Expense Groups</h2>
+                        <p class="section-subcopy">Create a new group or join an existing one with an invitation code.</p>
+                    </div>
+                    <div class="action-bar-buttons">
+                        <a th:href="@{/groups/join}" class="btn btn-secondary">Join Group</a>
+                        <a th:href="@{/groups/new}" class="btn btn-primary">Create Group</a>
+                    </div>
+                </section>
+
+                <article class="panel" th:if="${#lists.isEmpty(groups)}">
+                    <div class="empty-state">
+                        <div class="empty-icon" aria-hidden="true">&#9671;</div>
+                        <h3>No groups yet</h3>
+                        <p>Start a group for rent, travel, or shared meals, or enter an invite code from a friend.</p>
+                        <div class="actions">
+                            <a th:href="@{/groups/new}" class="btn btn-primary">Create Group</a>
+                            <a th:href="@{/groups/join}" class="btn btn-secondary">Join Group</a>
+                        </div>
+                    </div>
+                </article>
+
+                <section class="groups-grid" th:if="${!#lists.isEmpty(groups)}">
+                    <a th:each="group : ${groups}"
+                       th:href="@{/groups/{id}(id=${group.id})}"
+                       class="panel group-card-link">
+                        <div class="panel-header">
+                            <h2 th:text="${group.name}">Group Name</h2>
+                            <span class="badge-role"
+                                  th:classappend="${group.userRole.name() == 'OWNER'} ? ' badge-owner' : ''"
+                                  th:text="${group.userRole}">OWNER</span>
+                        </div>
+                        <p class="group-card-desc"
+                           th:text="${group.description != null ? group.description : 'No description provided.'}">Description</p>
+                        <div class="group-card-footer">
+                            <span class="badge-category" th:text="${group.category.displayName}">Friends</span>
+                            <span class="pill-muted" th:text="${group.memberCount} + (${group.memberCount == 1} ? ' member' : ' members')">1 member</span>
+                        </div>
+                    </a>
+                </section>
+            </main>
+        </div>
+    </div>
+
+    <script th:src="@{/js/app.js}" defer></script>
+</body>
+</html>

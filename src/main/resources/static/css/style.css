@@ -687,3 +687,216 @@ a.nav-item:hover {
         padding: 1.25rem 1.15rem;
     }
 }
+
+/* ================================
+   Group Management UI
+   ================================ */
+
+.group-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+}
+
+.group-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.85rem 1rem;
+    border: 1px solid var(--border-soft);
+    border-radius: 10px;
+    text-decoration: none;
+    color: var(--fg);
+    background-color: var(--bg);
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.group-row:hover {
+    border-color: var(--emerald);
+    background-color: var(--emerald-soft);
+}
+
+.group-row-title {
+    font-weight: 600;
+    color: var(--charcoal);
+    margin-bottom: 0.2rem;
+}
+
+.group-row-meta {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    font-size: 0.82rem;
+    color: var(--muted);
+}
+
+.groups-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 1.15rem;
+}
+
+.group-card-link {
+    text-decoration: none;
+    color: inherit;
+    transition: border-color 0.15s ease, transform 0.15s ease;
+}
+
+.group-card-link:hover {
+    border-color: var(--emerald);
+    transform: translateY(-1px);
+}
+
+.group-card-desc {
+    font-size: 0.9rem;
+    color: var(--muted);
+    margin-bottom: 1.15rem;
+    min-height: 2.4em;
+}
+
+.group-card-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin-top: auto;
+}
+
+.badge-category {
+    display: inline-block;
+    font-size: 0.75rem;
+    font-weight: 600;
+    padding: 0.18rem 0.55rem;
+    border-radius: 999px;
+    background-color: var(--emerald-soft);
+    color: var(--emerald-dark);
+}
+
+.badge-role {
+    display: inline-block;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    padding: 0.2rem 0.55rem;
+    border-radius: 999px;
+    background-color: var(--bg);
+    border: 1px solid var(--border-soft);
+    color: var(--muted);
+}
+
+.badge-owner {
+    background-color: var(--charcoal);
+    border-color: var(--charcoal);
+    color: #ffffff;
+}
+
+.form-panel-wrap {
+    max-width: 560px;
+}
+
+.link-muted {
+    font-size: 0.86rem;
+    color: var(--emerald-dark);
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.link-muted:hover {
+    text-decoration: underline;
+}
+
+.label-optional {
+    font-weight: 400;
+    color: var(--muted);
+    font-size: 0.82rem;
+}
+
+.form-select,
+.form-textarea {
+    width: 100%;
+    padding: 0.65rem 0.8rem;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: 0.95rem;
+    font-family: inherit;
+    color: var(--fg);
+    background-color: var(--surface);
+}
+
+.form-select:focus,
+.form-textarea:focus {
+    outline: none;
+    border-color: var(--emerald);
+    box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.15);
+}
+
+.input-code {
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    font-weight: 700;
+}
+
+.form-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.75rem;
+    margin-top: 1.25rem;
+}
+
+.detail-badges {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 0.4rem;
+}
+
+.invite-box {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin-top: 1rem;
+    padding: 0.9rem 1rem;
+    background-color: var(--bg);
+    border: 1px dashed var(--emerald);
+    border-radius: 10px;
+}
+
+.invite-code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 1.25rem;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    color: var(--charcoal);
+}
+
+.member-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+}
+
+.member-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.7rem 0.85rem;
+    border: 1px solid var(--border-soft);
+    border-radius: 8px;
+    background-color: var(--bg);
+}
+
+.member-name {
+    font-weight: 600;
+    font-size: 0.94rem;
+    color: var(--charcoal);
+}
+
+.member-email {
+    font-size: 0.82rem;
+    color: var(--muted);
+}

@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${detail.group.name} + ' — FairShare'">Group Details &mdash; FairShare</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body class="app-body">
+    <div class="sidebar-backdrop" id="sidebar-backdrop" hidden></div>
+
+    <div class="app-shell">
+        <div th:replace="~{fragments/layout :: sidebar(${activePage})}"></div>
+
+        <div class="app-main">
+            <div th:replace="~{fragments/layout :: header(${detail.group.name}, ${userName}, ${userInitial})}"></div>
+
+            <main class="dashboard-content">
+                <div class="alert alert-success" th:if="${successMessage}" th:text="${successMessage}"></div>
+
+                <section class="action-bar" aria-label="Group overview">
+                    <div class="action-bar-copy">
+                        <div class="detail-badges">
+                            <span class="badge-category" th:text="${detail.group.category.displayName}">Friends</span>
+                            <span class="badge-role"
+                                  th:classappend="${detail.currentUserRole.name() == 'OWNER'} ? ' badge-owner' : ''"
+                                  th:text="${detail.currentUserRole}">OWNER</span>
+                        </div>
+                        <p class="section-subcopy"
+                           th:text="${detail.group.description != null ? detail.group.description : 'No description provided.'}">Description</p>
+                    </div>
+                    <div class="action-bar-buttons">
+                        <a th:href="@{/groups}" class="btn btn-secondary">All Groups</a>
+                        <button type="button" class="btn btn-primary" disabled title="Coming soon">
+                            Add Expense <span class="btn-tag btn-tag-light">Soon</span>
+                        </button>
+                    </div>
+                </section>
+
+                <section class="panels-grid">
+                    <article class="panel">
+                        <div class="panel-header">
+                            <h2>Invitation Code</h2>
+                            <span class="pill-muted">Share to invite</span>
+                        </div>
+                        <p class="section-subcopy">Anyone with a FairShare account can join this group using the code below.</p>
+                        <div class="invite-box">
+                            <code id="invite-code-value" class="invite-code" th:text="${detail.group.inviteCode}">ABCD1234</code>
+                            <button type="button"
+                                    class="btn btn-secondary"
+                                    id="copy-invite-btn"
+                                    data-copy-target="invite-code-value">
+                                Copy Code
+                            </button>
+                        </div>
+                    </article>
+
+                    <article class="panel">
+                        <div class="panel-header">
+                            <h2>Members</h2>
+                            <span class="pill-muted" th:text="${#lists.size(detail.members)} + (${#lists.size(detail.members) == 1} ? ' member' : ' members')">1 member</span>
+                        </div>
+                        <ul class="member-list">
+                            <li class="member-row" th:each="member : ${detail.members}">
+                                <div>
+                                    <div class="member-name" th:text="${member.name}">Member Name</div>
+                                    <div class="member-email" th:text="${member.email}">member@example.com</div>
+                                </div>
+                                <span class="badge-role"
+                                      th:classappend="${member.role.name() == 'OWNER'} ? ' badge-owner' : ''"
+                                      th:text="${member.role}">OWNER</span>
+                            </li>
+                        </ul>
+                    </article>
+                </section>
+            </main>
+        </div>
+    </div>
+
+    <script th:src="@{/js/app.js}" defer></script>
+</body>
+</html>
