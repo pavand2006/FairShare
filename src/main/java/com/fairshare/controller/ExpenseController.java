@@ -5,6 +5,7 @@ import com.fairshare.dto.GroupDetailView;
 import com.fairshare.dto.GroupMemberView;
 import com.fairshare.dto.GroupSummaryView;
 import com.fairshare.model.ExpenseCategory;
+import com.fairshare.model.SplitMethod;
 import com.fairshare.security.FairShareUserDetails;
 import com.fairshare.service.ExpenseService;
 import com.fairshare.service.GroupService;
@@ -159,6 +160,7 @@ public class ExpenseController {
         model.addAttribute("detail", detail);
         model.addAttribute("expenseRequest", form);
         model.addAttribute("categories", ExpenseCategory.values());
+        model.addAttribute("splitMethods", SplitMethod.values());
         model.addAttribute("isEdit", isEdit);
         model.addAttribute("expenseId", expenseId);
     }

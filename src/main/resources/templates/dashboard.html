@@ -36,20 +36,29 @@
                 <section class="summary-grid" aria-label="Balance summary">
                     <article class="stat-card stat-card-featured">
                         <div class="stat-label">Total Balance</div>
-                        <div class="stat-value" th:text="${totalBalance}">&#8377;0.00</div>
-                        <div class="stat-note">Settlement calculation coming soon</div>
+                        <div class="stat-value"
+                             th:classappend="${totalBalance.signum() > 0} ? ' text-emerald' : (${totalBalance.signum() < 0} ? ' text-danger' : '')"
+                             th:text="${totalBalance.signum() < 0} ? ('-₹' + ${#numbers.formatDecimal(totalBalance.abs(), 1, 'COMMA', 2, 'POINT')}) : ('₹' + ${#numbers.formatDecimal(totalBalance, 1, 'COMMA', 2, 'POINT')})">&#8377;0.00</div>
+                        <div class="stat-note"
+                             th:text="${totalBalance.signum() > 0} ? 'Net receivable across groups' : (${totalBalance.signum() < 0} ? 'Net payable across groups' : 'All settled up')">All settled up</div>
                     </article>
 
                     <article class="stat-card">
                         <div class="stat-label">Amount Owed</div>
-                        <div class="stat-value" th:text="${amountOwed}">&#8377;0.00</div>
-                        <div class="stat-note">Settlement calculation coming soon</div>
+                        <div class="stat-value"
+                             th:classappend="${amountOwed.signum() > 0} ? ' text-danger' : ''"
+                             th:text="'₹' + ${#numbers.formatDecimal(amountOwed, 1, 'COMMA', 2, 'POINT')}">&#8377;0.00</div>
+                        <div class="stat-note"
+                             th:text="${amountOwed.signum() > 0} ? 'Total payable across groups' : 'No pending debts'">No pending debts</div>
                     </article>
 
                     <article class="stat-card">
                         <div class="stat-label">Amount Receivable</div>
-                        <div class="stat-value" th:text="${amountReceivable}">&#8377;0.00</div>
-                        <div class="stat-note">Settlement calculation coming soon</div>
+                        <div class="stat-value"
+                             th:classappend="${amountReceivable.signum() > 0} ? ' text-emerald' : ''"
+                             th:text="'₹' + ${#numbers.formatDecimal(amountReceivable, 1, 'COMMA', 2, 'POINT')}">&#8377;0.00</div>
+                        <div class="stat-note"
+                             th:text="${amountReceivable.signum() > 0} ? 'Total owed to you' : 'No incoming settlements'">No incoming settlements</div>
                     </article>
                 </section>
 
@@ -81,9 +90,17 @@
                                         <span th:text="${group.memberCount} + (${group.memberCount == 1} ? ' member' : ' members')">1 member</span>
                                     </div>
                                 </div>
-                                <span class="badge-role"
-                                      th:classappend="${group.userRole.name() == 'OWNER'} ? ' badge-owner' : ''"
-                                      th:text="${group.userRole}">OWNER</span>
+                                <div class="group-row-right">
+                                    <span class="group-balance"
+                                          th:with="net=${netBalanceByGroupId[group.id]}"
+                                          th:classappend="${net != null && net.signum() > 0} ? ' text-emerald' : (${net != null && net.signum() < 0} ? ' text-danger' : '')"
+                                          th:text="${net == null || net.signum() == 0} ? '₹0.00' : (${net.signum() > 0} ? ('+₹' + ${#numbers.formatDecimal(net, 1, 'COMMA', 2, 'POINT')}) : ('-₹' + ${#numbers.formatDecimal(net.abs(), 1, 'COMMA', 2, 'POINT')}))">
+                                        &#8377;0.00
+                                    </span>
+                                    <span class="badge-role"
+                                          th:classappend="${group.userRole.name() == 'OWNER'} ? ' badge-owner' : ''"
+                                          th:text="${group.userRole}">OWNER</span>
+                                </div>
                             </a>
                         </div>
                     </article>

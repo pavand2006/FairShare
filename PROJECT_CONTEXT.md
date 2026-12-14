@@ -14,13 +14,13 @@
 - **Layered Spring MVC + Server-Side Rendering (Thymeleaf):**
   - `com.fairshare.config` — `SecurityConfig` (session auth, BCrypt `PasswordEncoder`, CSRF enabled, protected `/dashboard`, `/groups/**`, `/expenses/**`).
   - `com.fairshare.controller` — `HomeController` (`/`), `AuthController` (`/login`, `/register`), `DashboardController` (`/dashboard`), `GroupController` (`/groups/**`), `ExpenseController` (`/expenses/new`, `/groups/{groupId}/expenses/**`).
-  - `com.fairshare.dto` — `RegistrationRequest`, `CreateGroupRequest`, `JoinGroupRequest`, `GroupSummaryView`, `GroupMemberView`, `GroupDetailView`, `ExpenseRequest`, `ExpenseSplitView`, `ExpenseView`.
-  - `com.fairshare.model` — `User` (`users`), `ExpenseGroup` (`expense_groups`), `GroupMember` (`group_members`), `Expense` (`expenses`), `ExpenseSplit` (`expense_splits`), `GroupCategory`, `GroupRole`, `ExpenseCategory`.
+  - `com.fairshare.dto` — `RegistrationRequest`, `CreateGroupRequest`, `JoinGroupRequest`, `GroupSummaryView`, `GroupMemberView`, `GroupDetailView`, `ExpenseRequest`, `ExpenseSplitView`, `ExpenseView`, `MemberBalanceView`, `GroupBalanceSummary`, `DashboardBalanceSummary`.
+  - `com.fairshare.model` — `User` (`users`), `ExpenseGroup` (`expense_groups`), `GroupMember` (`group_members`), `Expense` (`expenses`), `ExpenseSplit` (`expense_splits`), `GroupCategory`, `GroupRole`, `ExpenseCategory`, `SplitMethod`.
   - `com.fairshare.repository` — `UserRepository`, `ExpenseGroupRepository`, `GroupMemberRepository`, `ExpenseRepository`, `ExpenseSplitRepository`.
   - `com.fairshare.security` — `FairShareUserDetails`.
-  - `com.fairshare.service` — `UserService`, `GroupService`, `ExpenseService`, and domain exceptions (`DuplicateEmailException`, `InvalidInviteCodeException`, `AlreadyGroupMemberException`, `GroupAccessDeniedException`, `GroupNotFoundException`, `ExpenseNotFoundException`, `ExpenseAccessDeniedException`, `InvalidExpenseException`).
+  - `com.fairshare.service` — `UserService`, `GroupService`, `ExpenseService`, `BalanceService`, and domain exceptions (`DuplicateEmailException`, `InvalidInviteCodeException`, `AlreadyGroupMemberException`, `GroupAccessDeniedException`, `GroupNotFoundException`, `ExpenseNotFoundException`, `ExpenseAccessDeniedException`, `InvalidExpenseException`).
   - `src/main/resources/templates` — `index.html`, `login.html`, `register.html`, `dashboard.html`, `fragments/layout.html`, `groups/{list,create,join,detail}.html`, and `expenses/{form,select-group}.html`.
-  - `src/main/resources/static` — `css/style.css` (emerald-green, off-white, and charcoal fintech theme), `js/app.js` (mobile drawer & copy-invite-code).
+  - `src/main/resources/static` — `css/style.css` (emerald-green, off-white, and charcoal fintech theme), `js/app.js` (mobile drawer, copy-invite-code, custom split preview).
   - `src/main/resources/application.properties` — App, JPA, persistent H2 config, H2 console disabled.
 
 ## Current Progress
@@ -29,6 +29,7 @@
 - Stage 3 complete: Responsive fintech dashboard UI with reusable Thymeleaf sidebar/header fragments, mobile drawer, zero-balance summary cards, disabled coming-soon actions, and empty states.
 - Stage 4 complete: Group Management (`ExpenseGroup`, `GroupMember`, `SecureRandom` invite codes, transactional create/join, membership authorization, INR `₹` balance display, group listing/create/join/detail UI, copy invite code).
 - Stage 5 complete: Expense Management (`Expense`, `ExpenseSplit`, `BigDecimal` scale-2 equal splitting with deterministic remainder distribution, add/edit/delete with creator/owner authorization, group selection from dashboard).
+- Stage 6 complete: Custom Expense Splitting (`SplitMethod.EQUAL` / `CUSTOM`, server-side precision/sum/non-negative/duplicate validation, live unallocated preview) and Financial Balance Engine (`BalanceService` computing member net balances and dashboard receivable/owed/total aggregations from persisted expenses and splits).
 
 ## Development Rules
 - Stick to the approved stack: Java 21, Spring Boot 3.x, Thymeleaf, HTML/CSS/JS, Spring Data JPA, H2, Jakarta Validation.

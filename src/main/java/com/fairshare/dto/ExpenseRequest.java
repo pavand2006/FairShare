@@ -1,6 +1,7 @@
 package com.fairshare.dto;
 
 import com.fairshare.model.ExpenseCategory;
+import com.fairshare.model.SplitMethod;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotBlank;
@@ -10,7 +11,9 @@ import jakarta.validation.constraints.Size;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import org.springframework.format.annotation.DateTimeFormat;
 
 public class ExpenseRequest {
@@ -27,6 +30,9 @@ public class ExpenseRequest {
     @NotNull(message = "Please select a category.")
     private ExpenseCategory category = ExpenseCategory.OTHER;
 
+    @NotNull(message = "Please select a split method.")
+    private SplitMethod splitMethod = SplitMethod.EQUAL;
+
     @NotNull(message = "Please select who paid.")
     private Long paidBy;
 
@@ -36,6 +42,8 @@ public class ExpenseRequest {
 
     @NotEmpty(message = "Select at least one participant.")
     private List<Long> participantIds = new ArrayList<>();
+
+    private Map<Long, BigDecimal> customShares = new LinkedHashMap<>();
 
     public String getDescription() {
         return description;
@@ -83,5 +91,21 @@ public class ExpenseRequest {
 
     public void setParticipantIds(List<Long> participantIds) {
         this.participantIds = participantIds == null ? new ArrayList<>() : participantIds;
+    }
+
+    public SplitMethod getSplitMethod() {
+        return splitMethod;
+    }
+
+    public void setSplitMethod(SplitMethod splitMethod) {
+        this.splitMethod = splitMethod == null ? SplitMethod.EQUAL : splitMethod;
+    }
+
+    public Map<Long, BigDecimal> getCustomShares() {
+        return customShares;
+    }
+
+    public void setCustomShares(Map<Long, BigDecimal> customShares) {
+        this.customShares = customShares == null ? new LinkedHashMap<>() : customShares;
     }
 }

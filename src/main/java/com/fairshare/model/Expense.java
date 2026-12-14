@@ -35,6 +35,10 @@ public class Expense {
     @Column(nullable = false, length = 25)
     private ExpenseCategory category;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "split_method", length = 20)
+    private SplitMethod splitMethod = SplitMethod.EQUAL;
+
     @Column(name = "paid_by", nullable = false)
     private Long paidBy;
 
@@ -61,10 +65,23 @@ public class Expense {
             Long paidBy,
             Long createdBy,
             LocalDate expenseDate) {
+        this(groupId, description, amount, category, SplitMethod.EQUAL, paidBy, createdBy, expenseDate);
+    }
+
+    public Expense(
+            Long groupId,
+            String description,
+            BigDecimal amount,
+            ExpenseCategory category,
+            SplitMethod splitMethod,
+            Long paidBy,
+            Long createdBy,
+            LocalDate expenseDate) {
         this.groupId = groupId;
         this.description = description;
         this.amount = amount;
         this.category = category;
+        this.splitMethod = splitMethod != null ? splitMethod : SplitMethod.EQUAL;
         this.paidBy = paidBy;
         this.createdBy = createdBy;
         this.expenseDate = expenseDate;
@@ -75,6 +92,9 @@ public class Expense {
         Instant now = Instant.now();
         if (this.createdAt == null) {
             this.createdAt = now;
+        }
+        if (this.splitMethod == null) {
+            this.splitMethod = SplitMethod.EQUAL;
         }
         this.updatedAt = now;
     }
@@ -114,6 +134,14 @@ public class Expense {
 
     public void setCategory(ExpenseCategory category) {
         this.category = category;
+    }
+
+    public SplitMethod getSplitMethod() {
+        return splitMethod != null ? splitMethod : SplitMethod.EQUAL;
+    }
+
+    public void setSplitMethod(SplitMethod splitMethod) {
+        this.splitMethod = splitMethod != null ? splitMethod : SplitMethod.EQUAL;
     }
 
     public Long getPaidBy() {

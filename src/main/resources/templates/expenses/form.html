@@ -74,24 +74,49 @@
                             </div>
 
                             <div class="form-group">
-                                <label>Split type</label>
-                                <div class="split-mode-bar">
-                                    <span class="badge-category">Equal split</span>
-                                    <span class="pill-muted" title="Coming soon">Custom split (Soon)</span>
+                                <label>Split method</label>
+                                <div class="split-mode-bar" id="split-method-group">
+                                    <label class="radio-pill" th:each="method : ${splitMethods}">
+                                        <input type="radio"
+                                               th:field="*{splitMethod}"
+                                               th:value="${method}">
+                                        <span th:text="${method.displayName}">Equal</span>
+                                    </label>
                                 </div>
+                                <p class="field-error" th:if="${#fields.hasErrors('splitMethod')}" th:errors="*{splitMethod}"></p>
                             </div>
 
                             <div class="form-group">
-                                <label>Split among participants</label>
-                                <div class="checkbox-grid">
-                                    <label class="checkbox-pill" th:each="member : ${detail.members}">
-                                        <input type="checkbox"
-                                               th:field="*{participantIds}"
-                                               th:value="${member.userId}">
-                                        <span th:text="${member.name}">Member Name</span>
-                                    </label>
+                                <div class="split-header-row">
+                                    <label>Participants &amp; shares</label>
+                                    <span id="custom-remaining-banner" class="remaining-banner" hidden>
+                                        Remaining: <strong id="custom-remaining-value">&#8377;0.00</strong>
+                                    </span>
+                                </div>
+                                <div class="participant-split-list">
+                                    <div class="participant-split-row" th:each="member : ${detail.members}">
+                                        <label class="checkbox-pill-inline">
+                                            <input type="checkbox"
+                                                   class="participant-checkbox"
+                                                   th:field="*{participantIds}"
+                                                   th:value="${member.userId}"
+                                                   th:attr="data-user-id=${member.userId}">
+                                            <span th:text="${member.name}">Member Name</span>
+                                        </label>
+                                        <div class="custom-share-wrap" th:attr="data-share-for=${member.userId}">
+                                            <span class="currency-prefix">&#8377;</span>
+                                            <input type="number"
+                                                   step="0.01"
+                                                   min="0"
+                                                   class="custom-share-input"
+                                                   th:field="*{customShares[__${member.userId}__]}"
+                                                   th:attr="data-user-id=${member.userId}"
+                                                   placeholder="0.00">
+                                        </div>
+                                    </div>
                                 </div>
                                 <p class="field-error" th:if="${#fields.hasErrors('participantIds')}" th:errors="*{participantIds}"></p>
+                                <p class="field-error" th:if="${#fields.hasErrors('customShares')}" th:errors="*{customShares}"></p>
                             </div>
 
                             <div class="form-actions">

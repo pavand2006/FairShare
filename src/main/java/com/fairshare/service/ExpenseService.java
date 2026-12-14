@@ -7,6 +7,7 @@ import com.fairshare.model.Expense;
 import com.fairshare.model.ExpenseSplit;
 import com.fairshare.model.GroupMember;
 import com.fairshare.model.GroupRole;
+import com.fairshare.model.SplitMethod;
 import com.fairshare.model.User;
 import com.fairshare.repository.ExpenseGroupRepository;
 import com.fairshare.repository.ExpenseRepository;
@@ -15,7 +16,10 @@ import com.fairshare.repository.GroupMemberRepository;
 import com.fairshare.repository.UserRepository;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -51,20 +55,20 @@ public class ExpenseService {
     @Transactional
     public Expense createExpense(Long groupId, Long currentUserId, ExpenseRequest request) {
         requireGroupMembership(groupId, currentUserId);
-        List<Long> participants = validateAndNormalizeExpenseRequest(groupId, request);
-        BigDecimal normalizedAmount = request.getAmount().setScale(2, RoundingMode.UNNECESSARY);
+        ValidatedExpenseInput validated = validateAndPrepareInput(groupId, request);
 
         Expense expense = new Expense(
                 groupId,
                 request.getDescription().trim(),
-                normalizedAmount,
+                validated.amount(),
                 request.getCategory(),
+                validated.splitMethod(),
                 request.getPaidBy(),
                 currentUserId,
                 request.getExpenseDate()
         );
         Expense saved = expenseRepository.save(expense);
-        saveEqualSplits(saved.getId(), normalizedAmount, participants);
+        saveSplits(saved.getId(), validated.sharesByUserId());
         return saved;
     }
 
@@ -109,6 +113,7 @@ public class ExpenseService {
                             expense.getDescription(),
                             expense.getAmount(),
                             expense.getCategory(),
+                            expense.getSplitMethod(),
                             expense.getPaidBy(),
                             payerName,
                             expense.getCreatedBy(),
@@ -126,18 +131,28 @@ public class ExpenseService {
         Expense expense = requireExpenseInGroup(groupId, expenseId);
         requireModifyPermission(expense, currentMember);
 
-        List<Long> participantIds = expenseSplitRepository.findByExpenseId(expenseId).stream()
-                .map(ExpenseSplit::getUserId)
-                .sorted()
+        List<ExpenseSplit> splits = expenseSplitRepository.findByExpenseId(expenseId).stream()
+                .sorted(Comparator.comparing(ExpenseSplit::getUserId))
                 .toList();
+
+        List<Long> participantIds = splits.stream()
+                .map(ExpenseSplit::getUserId)
+                .toList();
+
+        Map<Long, BigDecimal> customShares = new LinkedHashMap<>();
+        for (ExpenseSplit split : splits) {
+            customShares.put(split.getUserId(), split.getShareAmount());
+        }
 
         ExpenseRequest request = new ExpenseRequest();
         request.setDescription(expense.getDescription());
         request.setAmount(expense.getAmount());
         request.setCategory(expense.getCategory());
+        request.setSplitMethod(expense.getSplitMethod());
         request.setPaidBy(expense.getPaidBy());
         request.setExpenseDate(expense.getExpenseDate());
         request.setParticipantIds(participantIds);
+        request.setCustomShares(customShares);
         return request;
     }
 
@@ -147,19 +162,19 @@ public class ExpenseService {
         Expense expense = requireExpenseInGroup(groupId, expenseId);
         requireModifyPermission(expense, currentMember);
 
-        List<Long> participants = validateAndNormalizeExpenseRequest(groupId, request);
-        BigDecimal normalizedAmount = request.getAmount().setScale(2, RoundingMode.UNNECESSARY);
+        ValidatedExpenseInput validated = validateAndPrepareInput(groupId, request);
 
         expense.setDescription(request.getDescription().trim());
-        expense.setAmount(normalizedAmount);
+        expense.setAmount(validated.amount());
         expense.setCategory(request.getCategory());
+        expense.setSplitMethod(validated.splitMethod());
         expense.setPaidBy(request.getPaidBy());
         expense.setExpenseDate(request.getExpenseDate());
         Expense saved = expenseRepository.save(expense);
 
         expenseSplitRepository.deleteByExpenseId(expenseId);
         expenseSplitRepository.flush();
-        saveEqualSplits(expenseId, normalizedAmount, participants);
+        saveSplits(expenseId, validated.sharesByUserId());
 
         return saved;
     }
@@ -192,7 +207,7 @@ public class ExpenseService {
         BigDecimal remainder = scaledTotal.subtract(baseShare.multiply(count));
         int remainderPaise = remainder.movePointRight(2).intValueExact();
 
-        List<BigDecimal> shares = new java.util.ArrayList<>(participantCount);
+        List<BigDecimal> shares = new ArrayList<>(participantCount);
         for (int i = 0; i < participantCount; i++) {
             BigDecimal share = i < remainderPaise ? baseShare.add(ONE_PAISA) : baseShare;
             shares.add(share);
@@ -200,12 +215,10 @@ public class ExpenseService {
         return shares;
     }
 
-    private void saveEqualSplits(Long expenseId, BigDecimal amount, List<Long> sortedParticipantIds) {
-        List<BigDecimal> shares = calculateEqualShares(amount, sortedParticipantIds.size());
-        List<ExpenseSplit> splits = new java.util.ArrayList<>(sortedParticipantIds.size());
-        for (int i = 0; i < sortedParticipantIds.size(); i++) {
-            splits.add(new ExpenseSplit(expenseId, sortedParticipantIds.get(i), shares.get(i)));
-        }
+    private void saveSplits(Long expenseId, Map<Long, BigDecimal> sharesByUserId) {
+        List<ExpenseSplit> splits = sharesByUserId.entrySet().stream()
+                .map(entry -> new ExpenseSplit(expenseId, entry.getKey(), entry.getValue()))
+                .toList();
         expenseSplitRepository.saveAll(splits);
     }
 
@@ -230,10 +243,14 @@ public class ExpenseService {
         }
     }
 
-    private List<Long> validateAndNormalizeExpenseRequest(Long groupId, ExpenseRequest request) {
+    private ValidatedExpenseInput validateAndPrepareInput(Long groupId, ExpenseRequest request) {
         if (request.getAmount() == null || request.getAmount().compareTo(ONE_PAISA) < 0) {
             throw new InvalidExpenseException("amount", "Amount must be greater than ₹0.00.");
         }
+        if (request.getAmount().stripTrailingZeros().scale() > 2) {
+            throw new InvalidExpenseException("amount", "Amount can have at most 2 decimal places.");
+        }
+        BigDecimal normalizedAmount = request.getAmount().setScale(2, RoundingMode.UNNECESSARY);
 
         Set<Long> memberIds = groupMemberRepository.findByGroupIdOrderByJoinedAtAsc(groupId).stream()
                 .map(GroupMember::getUserId)
@@ -243,24 +260,67 @@ public class ExpenseService {
             throw new InvalidExpenseException("paidBy", "Payer must be a member of this group.");
         }
 
-        List<Long> distinctSortedParticipants = request.getParticipantIds() == null
+        List<Long> rawParticipants = request.getParticipantIds() == null
                 ? List.of()
-                : request.getParticipantIds().stream()
-                        .filter(id -> id != null)
-                        .distinct()
-                        .sorted()
-                        .toList();
+                : request.getParticipantIds().stream().filter(id -> id != null).toList();
 
-        if (distinctSortedParticipants.isEmpty()) {
+        if (rawParticipants.isEmpty()) {
             throw new InvalidExpenseException("participantIds", "Select at least one participant.");
         }
 
-        for (Long participantId : distinctSortedParticipants) {
+        Set<Long> uniqueCheck = new HashSet<>(rawParticipants);
+        if (uniqueCheck.size() != rawParticipants.size()) {
+            throw new InvalidExpenseException("participantIds", "Duplicate participants are not allowed.");
+        }
+
+        List<Long> sortedParticipants = rawParticipants.stream().sorted().toList();
+        for (Long participantId : sortedParticipants) {
             if (!memberIds.contains(participantId)) {
                 throw new InvalidExpenseException("participantIds", "All participants must be members of this group.");
             }
         }
 
-        return distinctSortedParticipants;
+        SplitMethod splitMethod = request.getSplitMethod() != null ? request.getSplitMethod() : SplitMethod.EQUAL;
+        Map<Long, BigDecimal> sharesByUserId = new LinkedHashMap<>();
+
+        if (splitMethod == SplitMethod.EQUAL) {
+            List<BigDecimal> equalShares = calculateEqualShares(normalizedAmount, sortedParticipants.size());
+            for (int i = 0; i < sortedParticipants.size(); i++) {
+                sharesByUserId.put(sortedParticipants.get(i), equalShares.get(i));
+            }
+        } else {
+            Map<Long, BigDecimal> customShares = request.getCustomShares() != null ? request.getCustomShares() : Map.of();
+            BigDecimal totalCustom = BigDecimal.ZERO.setScale(2, RoundingMode.UNNECESSARY);
+
+            for (Long participantId : sortedParticipants) {
+                BigDecimal rawShare = customShares.get(participantId);
+                if (rawShare == null) {
+                    throw new InvalidExpenseException("customShares", "Enter a custom share for every selected participant.");
+                }
+                if (rawShare.compareTo(BigDecimal.ZERO) < 0) {
+                    throw new InvalidExpenseException("customShares", "Custom shares cannot be negative.");
+                }
+                if (rawShare.stripTrailingZeros().scale() > 2) {
+                    throw new InvalidExpenseException("customShares", "Custom shares can have at most 2 decimal places.");
+                }
+                BigDecimal scaledShare = rawShare.setScale(2, RoundingMode.UNNECESSARY);
+                sharesByUserId.put(participantId, scaledShare);
+                totalCustom = totalCustom.add(scaledShare);
+            }
+
+            if (totalCustom.compareTo(normalizedAmount) != 0) {
+                throw new InvalidExpenseException(
+                        "customShares",
+                        "Custom shares (₹" + totalCustom + ") must sum exactly to the expense amount (₹" + normalizedAmount + ").");
+            }
+        }
+
+        return new ValidatedExpenseInput(normalizedAmount, splitMethod, sharesByUserId);
+    }
+
+    private record ValidatedExpenseInput(
+            BigDecimal amount,
+            SplitMethod splitMethod,
+            Map<Long, BigDecimal> sharesByUserId) {
     }
 }

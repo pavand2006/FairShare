@@ -77,6 +77,33 @@
                     </article>
                 </section>
 
+                <section class="panel" aria-label="Member balances">
+                    <div class="panel-header">
+                        <h2>Member Balances</h2>
+                        <span class="pill-muted">Net position</span>
+                    </div>
+                    <ul class="member-list">
+                        <li class="member-row" th:each="bal : ${groupBalances.memberBalances}">
+                            <div>
+                                <div class="member-name" th:text="${bal.userName}">Member Name</div>
+                                <div class="member-email">
+                                    Paid <span th:text="'₹' + ${#numbers.formatDecimal(bal.totalPaid, 1, 'COMMA', 2, 'POINT')}">&#8377;0.00</span>
+                                    &middot;
+                                    Share <span th:text="'₹' + ${#numbers.formatDecimal(bal.totalShare, 1, 'COMMA', 2, 'POINT')}">&#8377;0.00</span>
+                                </div>
+                            </div>
+                            <div class="balance-badge"
+                                 th:classappend="${bal.netBalance.signum() > 0} ? ' balance-positive' : (${bal.netBalance.signum() < 0} ? ' balance-negative' : ' balance-settled')">
+                                <span th:if="${bal.netBalance.signum() > 0}"
+                                      th:text="'Gets ₹' + ${#numbers.formatDecimal(bal.netBalance, 1, 'COMMA', 2, 'POINT')}">Gets &#8377;0.00</span>
+                                <span th:if="${bal.netBalance.signum() < 0}"
+                                      th:text="'Owes ₹' + ${#numbers.formatDecimal(bal.netBalance.abs(), 1, 'COMMA', 2, 'POINT')}">Owes &#8377;0.00</span>
+                                <span th:if="${bal.netBalance.signum() == 0}">Settled (&#8377;0.00)</span>
+                            </div>
+                        </li>
+                    </ul>
+                </section>
+
                 <section class="panel" aria-label="Expense history">
                     <div class="panel-header">
                         <h2>Expenses</h2>
@@ -96,6 +123,7 @@
                                     <div class="expense-title" th:text="${expense.description}">Dinner</div>
                                     <div class="expense-meta">
                                         <span class="badge-category" th:text="${expense.category.displayName}">Food</span>
+                                        <span class="pill-muted" th:text="${expense.splitMethod.displayName}">Equal</span>
                                         <span>Paid by <strong th:text="${expense.paidByName}">Alice</strong></span>
                                         <span th:text="${#temporals.format(expense.expenseDate, 'dd MMM yyyy')}">15 Dec 2026</span>
                                     </div>
