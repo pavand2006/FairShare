@@ -31,9 +31,6 @@
                     </div>
                     <div class="action-bar-buttons">
                         <a th:href="@{/groups}" class="btn btn-secondary">All Groups</a>
-                        <button type="button" class="btn btn-secondary" disabled title="Coming soon">
-                            Settle Up <span class="btn-tag">Soon</span>
-                        </button>
                         <a th:href="@{/groups/{id}/expenses/new(id=${detail.group.id})}" class="btn btn-primary">
                             Add Expense
                         </a>
@@ -130,8 +127,54 @@
                                 <span class="balance-badge balance-negative" th:if="${s.fromUserId == currentUserId}">You pay</span>
                                 <span class="balance-badge balance-positive" th:if="${s.toUserId == currentUserId}">You receive</span>
                             </div>
-                            <div class="settlement-amount"
-                                 th:text="'₹' + ${#numbers.formatDecimal(s.amount, 1, 'COMMA', 2, 'POINT')}">&#8377;0.00</div>
+                            <div class="settlement-right">
+                                <div class="settlement-amount"
+                                     th:text="'₹' + ${#numbers.formatDecimal(s.amount, 1, 'COMMA', 2, 'POINT')}">&#8377;0.00</div>
+                                <a th:if="${s.fromUserId == currentUserId}"
+                                   th:href="@{/groups/{gid}/settlements/new(gid=${detail.group.id}, toUserId=${s.toUserId}, amount=${s.amount})}"
+                                   class="btn btn-primary btn-sm">Record Payment</a>
+                            </div>
+                        </li>
+                    </ul>
+                </section>
+
+                <section class="panel" aria-label="Settlement history">
+                    <div class="panel-header">
+                        <h2>Settlement History</h2>
+                        <span class="pill-muted"
+                              th:text="${#lists.size(settlements)} + (${#lists.size(settlements) == 1} ? ' payment' : ' payments')">0 payments</span>
+                    </div>
+
+                    <div class="empty-state" th:if="${#lists.isEmpty(settlements)}">
+                        <h3>No recorded payments yet</h3>
+                        <p>When members record repayments they have made, the history appears here.</p>
+                    </div>
+
+                    <ul class="member-list" th:if="${!#lists.isEmpty(settlements)}">
+                        <li class="settlement-row" th:each="p : ${settlements}">
+                            <div>
+                                <div class="settlement-parties">
+                                    <strong th:text="${p.fromUserName}">Sender</strong>
+                                    <span class="settlement-arrow" aria-hidden="true">&rarr;</span>
+                                    <strong th:text="${p.toUserName}">Recipient</strong>
+                                    <span class="badge-category" th:text="${p.paymentMethod.displayName}">UPI</span>
+                                </div>
+                                <div class="member-email">
+                                    <span th:text="${#temporals.format(p.paymentDate, 'dd MMM yyyy')}">15 Dec 2026</span>
+                                    <span th:if="${p.note != null}" th:text="' · ' + ${p.note}"></span>
+                                </div>
+                            </div>
+                            <div class="settlement-right">
+                                <div class="settlement-amount"
+                                     th:text="'₹' + ${#numbers.formatDecimal(p.amount, 1, 'COMMA', 2, 'POINT')}">&#8377;0.00</div>
+                                <form th:if="${p.canUndo}"
+                                      th:action="@{/groups/{gid}/settlements/{sid}/delete(gid=${detail.group.id}, sid=${p.id})}"
+                                      method="post"
+                                      class="inline-form"
+                                      onsubmit="return confirm('Undo this recorded payment?');">
+                                    <button type="submit" class="btn-link btn-link-danger">Undo</button>
+                                </form>
+                            </div>
                         </li>
                     </ul>
                 </section>

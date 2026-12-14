@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Record Payment &mdash; FairShare</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body class="app-body">
+    <div class="sidebar-backdrop" id="sidebar-backdrop" hidden></div>
+
+    <div class="app-shell">
+        <div th:replace="~{fragments/layout :: sidebar(${activePage})}"></div>
+
+        <div class="app-main">
+            <div th:replace="~{fragments/layout :: header('Record Payment', ${userName}, ${userInitial})}"></div>
+
+            <main class="dashboard-content">
+                <div class="form-panel-wrap">
+                    <article class="panel">
+                        <div class="panel-header">
+                            <div>
+                                <h2>Record Repayment</h2>
+                                <p class="section-subcopy" th:text="${detail.group.name}">Group Name</p>
+                            </div>
+                            <a th:href="@{/groups/{id}(id=${detail.group.id})}" class="link-muted">Back to group</a>
+                        </div>
+
+                        <div class="alert alert-info">
+                            Recording a payment updates your FairShare group balances only &mdash; it does not transfer money.
+                        </div>
+
+                        <div class="empty-state" th:if="${#lists.isEmpty(myPayableSuggestions)}">
+                            <h3>No pending repayments</h3>
+                            <p>You do not currently owe any suggested repayments in this group.</p>
+                            <a th:href="@{/groups/{id}(id=${detail.group.id})}" class="btn btn-secondary">Back to Group</a>
+                        </div>
+
+                        <form th:if="${!#lists.isEmpty(myPayableSuggestions)}"
+                              th:action="@{/groups/{gid}/settlements(gid=${detail.group.id})}"
+                              th:object="${settlementRequest}"
+                              method="post"
+                              novalidate>
+
+                            <input type="hidden" th:field="*{submissionToken}">
+
+                            <div class="alert alert-error" th:if="${#fields.hasGlobalErrors()}" th:errors="*{global}"></div>
+
+                            <div class="form-group">
+                                <label for="toUserId">Paid to</label>
+                                <select id="toUserId" th:field="*{toUserId}" class="form-select" required>
+                                    <option th:each="s : ${myPayableSuggestions}"
+                                            th:value="${s.toUserId}"
+                                            th:text="${s.toUserName} + ' (Suggested: ₹' + ${#numbers.formatDecimal(s.amount, 1, 'COMMA', 2, 'POINT')} + ')'">
+                                        Recipient
+                                    </option>
+                                </select>
+                                <p class="field-error" th:if="${#fields.hasErrors('toUserId')}" th:errors="*{toUserId}"></p>
+                            </div>
+
+                            <div class="form-row-2">
+                                <div class="form-group">
+                                    <label for="amount">Amount (&#8377;)</label>
+                                    <input id="amount" type="number" step="0.01" min="0.01" th:field="*{amount}" placeholder="0.00" required>
+                                    <p class="field-error" th:if="${#fields.hasErrors('amount')}" th:errors="*{amount}"></p>
+                                </div>
+
+                                <div class="form-group">
+                                    <label for="paymentDate">Payment date</label>
+                                    <input id="paymentDate" type="date" th:field="*{paymentDate}" required>
+                                    <p class="field-error" th:if="${#fields.hasErrors('paymentDate')}" th:errors="*{paymentDate}"></p>
+                                </div>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="paymentMethod">Payment method</label>
+                                <select id="paymentMethod" th:field="*{paymentMethod}" class="form-select" required>
+                                    <option th:each="method : ${paymentMethods}"
+                                            th:value="${method}"
+                                            th:text="${method.displayName}">UPI</option>
+                                </select>
+                                <p class="field-error" th:if="${#fields.hasErrors('paymentMethod')}" th:errors="*{paymentMethod}"></p>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="note">Note <span class="label-optional">(optional)</span></label>
+                                <textarea id="note" th:field="*{note}" rows="2" class="form-textarea" placeholder="e.g., Paid via UPI reference #1234"></textarea>
+                                <p class="field-error" th:if="${#fields.hasErrors('note')}" th:errors="*{note}"></p>
+                            </div>
+
+                            <div class="form-actions">
+                                <a th:href="@{/groups/{id}(id=${detail.group.id})}" class="btn btn-secondary">Cancel</a>
+                                <button type="submit" class="btn btn-primary">Record Payment</button>
+                            </div>
+                        </form>
+                    </article>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <script th:src="@{/js/app.js}" defer></script>
+</body>
+</html>

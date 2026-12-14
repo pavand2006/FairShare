@@ -6,11 +6,13 @@ import com.fairshare.dto.MemberBalanceView;
 import com.fairshare.model.Expense;
 import com.fairshare.model.ExpenseSplit;
 import com.fairshare.model.GroupMember;
+import com.fairshare.model.Settlement;
 import com.fairshare.model.User;
 import com.fairshare.repository.ExpenseGroupRepository;
 import com.fairshare.repository.ExpenseRepository;
 import com.fairshare.repository.ExpenseSplitRepository;
 import com.fairshare.repository.GroupMemberRepository;
+import com.fairshare.repository.SettlementRepository;
 import com.fairshare.repository.UserRepository;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -32,6 +34,7 @@ public class BalanceService {
     private final GroupMemberRepository groupMemberRepository;
     private final ExpenseRepository expenseRepository;
     private final ExpenseSplitRepository expenseSplitRepository;
+    private final SettlementRepository settlementRepository;
     private final UserRepository userRepository;
 
     public BalanceService(
@@ -39,11 +42,13 @@ public class BalanceService {
             GroupMemberRepository groupMemberRepository,
             ExpenseRepository expenseRepository,
             ExpenseSplitRepository expenseSplitRepository,
+            SettlementRepository settlementRepository,
             UserRepository userRepository) {
         this.expenseGroupRepository = expenseGroupRepository;
         this.groupMemberRepository = groupMemberRepository;
         this.expenseRepository = expenseRepository;
         this.expenseSplitRepository = expenseSplitRepository;
+        this.settlementRepository = settlementRepository;
         this.userRepository = userRepository;
     }
 
@@ -77,12 +82,26 @@ public class BalanceService {
             }
         }
 
+        List<Settlement> settlements = settlementRepository.findByGroupIdOrderByPaymentDateDescCreatedAtDesc(groupId);
+        Map<Long, BigDecimal> sentByUser = new HashMap<>();
+        Map<Long, BigDecimal> receivedByUser = new HashMap<>();
+        for (Settlement settlement : settlements) {
+            sentByUser.merge(settlement.getFromUserId(), settlement.getAmount(), BigDecimal::add);
+            receivedByUser.merge(settlement.getToUserId(), settlement.getAmount(), BigDecimal::add);
+        }
+
         List<MemberBalanceView> memberBalances = members.stream()
                 .map(member -> {
                     Long uid = member.getUserId();
                     BigDecimal totalPaid = paidByUser.getOrDefault(uid, ZERO).setScale(2, RoundingMode.UNNECESSARY);
                     BigDecimal totalShare = shareByUser.getOrDefault(uid, ZERO).setScale(2, RoundingMode.UNNECESSARY);
-                    BigDecimal netBalance = totalPaid.subtract(totalShare).setScale(2, RoundingMode.UNNECESSARY);
+                    BigDecimal sent = sentByUser.getOrDefault(uid, ZERO).setScale(2, RoundingMode.UNNECESSARY);
+                    BigDecimal received = receivedByUser.getOrDefault(uid, ZERO).setScale(2, RoundingMode.UNNECESSARY);
+                    BigDecimal netBalance = totalPaid
+                            .subtract(totalShare)
+                            .add(sent)
+                            .subtract(received)
+                            .setScale(2, RoundingMode.UNNECESSARY);
 
                     User user = usersById.get(uid);
                     String name = user != null ? user.getName() : "Member";

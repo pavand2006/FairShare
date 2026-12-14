@@ -13,13 +13,13 @@
 - **Package root:** `com.fairshare`
 - **Layered Spring MVC + Server-Side Rendering (Thymeleaf):**
   - `com.fairshare.config` — `SecurityConfig` (session auth, BCrypt `PasswordEncoder`, CSRF enabled, protected `/dashboard`, `/groups/**`, `/expenses/**`).
-  - `com.fairshare.controller` — `HomeController` (`/`), `AuthController` (`/login`, `/register`), `DashboardController` (`/dashboard`), `GroupController` (`/groups/**`), `ExpenseController` (`/expenses/new`, `/groups/{groupId}/expenses/**`).
-  - `com.fairshare.dto` — `RegistrationRequest`, `CreateGroupRequest`, `JoinGroupRequest`, `GroupSummaryView`, `GroupMemberView`, `GroupDetailView`, `ExpenseRequest`, `ExpenseSplitView`, `ExpenseView`, `MemberBalanceView`, `GroupBalanceSummary`, `DashboardBalanceSummary`, `SettlementSuggestion`.
-  - `com.fairshare.model` — `User` (`users`), `ExpenseGroup` (`expense_groups`), `GroupMember` (`group_members`), `Expense` (`expenses`), `ExpenseSplit` (`expense_splits`), `GroupCategory`, `GroupRole`, `ExpenseCategory`, `SplitMethod`.
-  - `com.fairshare.repository` — `UserRepository`, `ExpenseGroupRepository`, `GroupMemberRepository`, `ExpenseRepository`, `ExpenseSplitRepository`.
+  - `com.fairshare.controller` — `HomeController` (`/`), `AuthController` (`/login`, `/register`), `DashboardController` (`/dashboard`), `GroupController` (`/groups/**`), `ExpenseController` (`/expenses/new`, `/groups/{groupId}/expenses/**`), `SettlementController` (`/groups/{groupId}/settlements/**`).
+  - `com.fairshare.dto` — `RegistrationRequest`, `CreateGroupRequest`, `JoinGroupRequest`, `GroupSummaryView`, `GroupMemberView`, `GroupDetailView`, `ExpenseRequest`, `ExpenseSplitView`, `ExpenseView`, `MemberBalanceView`, `GroupBalanceSummary`, `DashboardBalanceSummary`, `SettlementSuggestion`, `SettlementRequest`, `SettlementView`.
+  - `com.fairshare.model` — `User` (`users`), `ExpenseGroup` (`expense_groups`), `GroupMember` (`group_members`), `Expense` (`expenses`), `ExpenseSplit` (`expense_splits`), `Settlement` (`settlements`), `GroupCategory`, `GroupRole`, `ExpenseCategory`, `SplitMethod`, `PaymentMethod`.
+  - `com.fairshare.repository` — `UserRepository`, `ExpenseGroupRepository` (with `PESSIMISTIC_WRITE` group-level locking), `GroupMemberRepository`, `ExpenseRepository`, `ExpenseSplitRepository`, `SettlementRepository`.
   - `com.fairshare.security` — `FairShareUserDetails`.
-  - `com.fairshare.service` — `UserService`, `GroupService`, `ExpenseService`, `BalanceService`, `DebtSimplificationService`, and domain exceptions (`DuplicateEmailException`, `InvalidInviteCodeException`, `AlreadyGroupMemberException`, `GroupAccessDeniedException`, `GroupNotFoundException`, `ExpenseNotFoundException`, `ExpenseAccessDeniedException`, `InvalidExpenseException`).
-  - `src/main/resources/templates` — `index.html`, `login.html`, `register.html`, `dashboard.html`, `fragments/layout.html`, `groups/{list,create,join,detail}.html`, and `expenses/{form,select-group}.html`.
+  - `com.fairshare.service` — `UserService`, `GroupService`, `ExpenseService`, `BalanceService`, `DebtSimplificationService`, `SettlementService`, and domain exceptions.
+  - `src/main/resources/templates` — `index.html`, `login.html`, `register.html`, `dashboard.html`, `fragments/layout.html`, `groups/{list,create,join,detail}.html`, `expenses/{form,select-group}.html`, and `settlements/form.html`.
   - `src/main/resources/static` — `css/style.css` (emerald-green, off-white, and charcoal fintech theme), `js/app.js` (mobile drawer, copy-invite-code, custom split preview).
   - `src/main/resources/application.properties` — App, JPA, persistent H2 config, H2 console disabled.
 
@@ -31,6 +31,7 @@
 - Stage 5 complete: Expense Management (`Expense`, `ExpenseSplit`, `BigDecimal` scale-2 equal splitting with deterministic remainder distribution, add/edit/delete with creator/owner authorization, group selection from dashboard).
 - Stage 6 complete: Custom Expense Splitting (`SplitMethod.EQUAL` / `CUSTOM`, server-side precision/sum/non-negative/duplicate validation, live unallocated preview) and Financial Balance Engine (`BalanceService` computing member net balances and dashboard receivable/owed/total aggregations from persisted expenses and splits).
 - Stage 7 complete: Smart Debt Simplification (`DebtSimplificationService` using two `PriorityQueue`s with deterministic `userId` tie-breaking, `BigDecimal` arithmetic, zero-sum validation, dynamic Suggested Settlements UI on group details).
+- Stage 8 complete: Payment Settlement Management (`Settlement`, `PaymentMethod`, `SettlementService` with `PESSIMISTIC_WRITE` group-level locking, suggestion revalidation, duplicate submission token protection, `BalanceService` updated with `settlementsSent - settlementsReceived`, recorder-only undo, Record Payment & Settlement History UI).
 
 ## Development Rules
 - Stick to the approved stack: Java 21, Spring Boot 3.x, Thymeleaf, HTML/CSS/JS, Spring Data JPA, H2, Jakarta Validation.

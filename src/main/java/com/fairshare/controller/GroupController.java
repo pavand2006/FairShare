@@ -11,6 +11,7 @@ import com.fairshare.service.BalanceService;
 import com.fairshare.service.DebtSimplificationService;
 import com.fairshare.service.ExpenseService;
 import com.fairshare.service.GroupService;
+import com.fairshare.service.SettlementService;
 import com.fairshare.service.InvalidInviteCodeException;
 import jakarta.validation.Valid;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -32,16 +33,19 @@ public class GroupController {
     private final ExpenseService expenseService;
     private final BalanceService balanceService;
     private final DebtSimplificationService debtSimplificationService;
+    private final SettlementService settlementService;
 
     public GroupController(
             GroupService groupService,
             ExpenseService expenseService,
             BalanceService balanceService,
-            DebtSimplificationService debtSimplificationService) {
+            DebtSimplificationService debtSimplificationService,
+            SettlementService settlementService) {
         this.groupService = groupService;
         this.expenseService = expenseService;
         this.balanceService = balanceService;
         this.debtSimplificationService = debtSimplificationService;
+        this.settlementService = settlementService;
     }
 
     @GetMapping
@@ -125,6 +129,7 @@ public class GroupController {
         model.addAttribute("expenses", expenseService.getGroupExpenses(id, userDetails.getId()));
         model.addAttribute("groupBalances", balanceService.calculateGroupBalances(id, userDetails.getId()));
         model.addAttribute("settlementSuggestions", debtSimplificationService.suggestSettlements(id, userDetails.getId()));
+        model.addAttribute("settlements", settlementService.getGroupSettlements(id, userDetails.getId()));
         model.addAttribute("currentUserId", userDetails.getId());
         return "groups/detail";
     }

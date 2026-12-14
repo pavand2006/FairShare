@@ -54,7 +54,7 @@ public class ExpenseService {
 
     @Transactional
     public Expense createExpense(Long groupId, Long currentUserId, ExpenseRequest request) {
-        requireGroupMembership(groupId, currentUserId);
+        lockGroupAndRequireMembership(groupId, currentUserId);
         ValidatedExpenseInput validated = validateAndPrepareInput(groupId, request);
 
         Expense expense = new Expense(
@@ -158,7 +158,7 @@ public class ExpenseService {
 
     @Transactional
     public Expense updateExpense(Long groupId, Long expenseId, Long currentUserId, ExpenseRequest request) {
-        GroupMember currentMember = requireGroupMembership(groupId, currentUserId);
+        GroupMember currentMember = lockGroupAndRequireMembership(groupId, currentUserId);
         Expense expense = requireExpenseInGroup(groupId, expenseId);
         requireModifyPermission(expense, currentMember);
 
@@ -181,7 +181,7 @@ public class ExpenseService {
 
     @Transactional
     public void deleteExpense(Long groupId, Long expenseId, Long currentUserId) {
-        GroupMember currentMember = requireGroupMembership(groupId, currentUserId);
+        GroupMember currentMember = lockGroupAndRequireMembership(groupId, currentUserId);
         Expense expense = requireExpenseInGroup(groupId, expenseId);
         requireModifyPermission(expense, currentMember);
 
@@ -226,6 +226,13 @@ public class ExpenseService {
         if (!expenseGroupRepository.existsById(groupId)) {
             throw new GroupNotFoundException("Group not found.");
         }
+        return groupMemberRepository.findByGroupIdAndUserId(groupId, userId)
+                .orElseThrow(() -> new GroupAccessDeniedException("You are not a member of this group."));
+    }
+
+    private GroupMember lockGroupAndRequireMembership(Long groupId, Long userId) {
+        expenseGroupRepository.findByIdForUpdate(groupId)
+                .orElseThrow(() -> new GroupNotFoundException("Group not found."));
         return groupMemberRepository.findByGroupIdAndUserId(groupId, userId)
                 .orElseThrow(() -> new GroupAccessDeniedException("You are not a member of this group."));
     }
