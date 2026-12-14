@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="(${isEdit} ? 'Edit Expense' : 'Add Expense') + ' — FairShare'">Expense &mdash; FairShare</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body class="app-body">
+    <div class="sidebar-backdrop" id="sidebar-backdrop" hidden></div>
+
+    <div class="app-shell">
+        <div th:replace="~{fragments/layout :: sidebar(${activePage})}"></div>
+
+        <div class="app-main">
+            <div th:replace="~{fragments/layout :: header(${isEdit} ? 'Edit Expense' : 'Add Expense', ${userName}, ${userInitial})}"></div>
+
+            <main class="dashboard-content">
+                <div class="form-panel-wrap">
+                    <article class="panel">
+                        <div class="panel-header">
+                            <div>
+                                <h2 th:text="${isEdit} ? 'Update Group Expense' : 'Record Group Expense'">Record Group Expense</h2>
+                                <p class="section-subcopy" th:text="${detail.group.name}">Group Name</p>
+                            </div>
+                            <a th:href="@{/groups/{id}(id=${detail.group.id})}" class="link-muted">Back to group</a>
+                        </div>
+
+                        <form th:action="${isEdit} ? @{/groups/{gid}/expenses/{eid}(gid=${detail.group.id}, eid=${expenseId})} : @{/groups/{gid}/expenses(gid=${detail.group.id})}"
+                              th:object="${expenseRequest}"
+                              method="post"
+                              novalidate>
+
+                            <div class="form-group">
+                                <label for="description">Description</label>
+                                <input id="description" type="text" th:field="*{description}" placeholder="e.g., Dinner at Beach Shack" required autofocus>
+                                <p class="field-error" th:if="${#fields.hasErrors('description')}" th:errors="*{description}"></p>
+                            </div>
+
+                            <div class="form-row-2">
+                                <div class="form-group">
+                                    <label for="amount">Amount (&#8377;)</label>
+                                    <input id="amount" type="number" step="0.01" min="0.01" th:field="*{amount}" placeholder="0.00" required>
+                                    <p class="field-error" th:if="${#fields.hasErrors('amount')}" th:errors="*{amount}"></p>
+                                </div>
+
+                                <div class="form-group">
+                                    <label for="expenseDate">Date</label>
+                                    <input id="expenseDate" type="date" th:field="*{expenseDate}" required>
+                                    <p class="field-error" th:if="${#fields.hasErrors('expenseDate')}" th:errors="*{expenseDate}"></p>
+                                </div>
+                            </div>
+
+                            <div class="form-row-2">
+                                <div class="form-group">
+                                    <label for="category">Category</label>
+                                    <select id="category" th:field="*{category}" class="form-select" required>
+                                        <option th:each="cat : ${categories}"
+                                                th:value="${cat}"
+                                                th:text="${cat.displayName}">Food</option>
+                                    </select>
+                                    <p class="field-error" th:if="${#fields.hasErrors('category')}" th:errors="*{category}"></p>
+                                </div>
+
+                                <div class="form-group">
+                                    <label for="paidBy">Paid by</label>
+                                    <select id="paidBy" th:field="*{paidBy}" class="form-select" required>
+                                        <option th:each="member : ${detail.members}"
+                                                th:value="${member.userId}"
+                                                th:text="${member.name}">Member</option>
+                                    </select>
+                                    <p class="field-error" th:if="${#fields.hasErrors('paidBy')}" th:errors="*{paidBy}"></p>
+                                </div>
+                            </div>
+
+                            <div class="form-group">
+                                <label>Split type</label>
+                                <div class="split-mode-bar">
+                                    <span class="badge-category">Equal split</span>
+                                    <span class="pill-muted" title="Coming soon">Custom split (Soon)</span>
+                                </div>
+                            </div>
+
+                            <div class="form-group">
+                                <label>Split among participants</label>
+                                <div class="checkbox-grid">
+                                    <label class="checkbox-pill" th:each="member : ${detail.members}">
+                                        <input type="checkbox"
+                                               th:field="*{participantIds}"
+                                               th:value="${member.userId}">
+                                        <span th:text="${member.name}">Member Name</span>
+                                    </label>
+                                </div>
+                                <p class="field-error" th:if="${#fields.hasErrors('participantIds')}" th:errors="*{participantIds}"></p>
+                            </div>
+
+                            <div class="form-actions">
+                                <a th:href="@{/groups/{id}(id=${detail.group.id})}" class="btn btn-secondary">Cancel</a>
+                                <button type="submit" class="btn btn-primary" th:text="${isEdit} ? 'Save Changes' : 'Add Expense'">Add Expense</button>
+                            </div>
+                        </form>
+                    </article>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <script th:src="@{/js/app.js}" defer></script>
+</body>
+</html>

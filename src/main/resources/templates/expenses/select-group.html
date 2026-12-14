@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Select Group &mdash; FairShare</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body class="app-body">
+    <div class="sidebar-backdrop" id="sidebar-backdrop" hidden></div>
+
+    <div class="app-shell">
+        <div th:replace="~{fragments/layout :: sidebar(${activePage})}"></div>
+
+        <div class="app-main">
+            <div th:replace="~{fragments/layout :: header('Add Expense', ${userName}, ${userInitial})}"></div>
+
+            <main class="dashboard-content">
+                <div class="form-panel-wrap">
+                    <article class="panel">
+                        <div class="panel-header">
+                            <h2>Select a Group</h2>
+                            <a th:href="@{/dashboard}" class="link-muted">Back to dashboard</a>
+                        </div>
+
+                        <div class="empty-state" th:if="${#lists.isEmpty(groups)}">
+                            <h3>No groups available</h3>
+                            <p>Create or join a group first before recording an expense.</p>
+                            <div class="actions">
+                                <a th:href="@{/groups/new}" class="btn btn-primary">Create Group</a>
+                                <a th:href="@{/groups/join}" class="btn btn-secondary">Join Group</a>
+                            </div>
+                        </div>
+
+                        <div th:if="${!#lists.isEmpty(groups)}">
+                            <p class="section-subcopy" style="margin-bottom: 1rem;">Choose which group this expense belongs to:</p>
+                            <div class="group-list">
+                                <a th:each="group : ${groups}"
+                                   th:href="@{/groups/{id}/expenses/new(id=${group.id})}"
+                                   class="group-row">
+                                    <div class="group-row-main">
+                                        <div class="group-row-title" th:text="${group.name}">Group Name</div>
+                                        <div class="group-row-meta">
+                                            <span class="badge-category" th:text="${group.category.displayName}">Friends</span>
+                                            <span th:text="${group.memberCount} + (${group.memberCount == 1} ? ' member' : ' members')">1 member</span>
+                                        </div>
+                                    </div>
+                                    <span class="link-muted">Add &rarr;</span>
+                                </a>
+                            </div>
+                        </div>
+                    </article>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <script th:src="@{/js/app.js}" defer></script>
+</body>
+</html>

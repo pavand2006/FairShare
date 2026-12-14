@@ -31,9 +31,12 @@
                     </div>
                     <div class="action-bar-buttons">
                         <a th:href="@{/groups}" class="btn btn-secondary">All Groups</a>
-                        <button type="button" class="btn btn-primary" disabled title="Coming soon">
-                            Add Expense <span class="btn-tag btn-tag-light">Soon</span>
+                        <button type="button" class="btn btn-secondary" disabled title="Coming soon">
+                            Settle Up <span class="btn-tag">Soon</span>
                         </button>
+                        <a th:href="@{/groups/{id}/expenses/new(id=${detail.group.id})}" class="btn btn-primary">
+                            Add Expense
+                        </a>
                     </div>
                 </section>
 
@@ -72,6 +75,54 @@
                             </li>
                         </ul>
                     </article>
+                </section>
+
+                <section class="panel" aria-label="Expense history">
+                    <div class="panel-header">
+                        <h2>Expenses</h2>
+                        <span class="pill-muted" th:text="${#lists.size(expenses)} + (${#lists.size(expenses) == 1} ? ' expense' : ' expenses')">0 expenses</span>
+                    </div>
+
+                    <div class="empty-state" th:if="${#lists.isEmpty(expenses)}">
+                        <h3>No expenses yet</h3>
+                        <p>Record the first shared expense in this group to split it equally among members.</p>
+                        <a th:href="@{/groups/{id}/expenses/new(id=${detail.group.id})}" class="btn btn-primary">Add Expense</a>
+                    </div>
+
+                    <div class="expense-list" th:if="${!#lists.isEmpty(expenses)}">
+                        <article class="expense-card" th:each="expense : ${expenses}">
+                            <div class="expense-top">
+                                <div class="expense-main">
+                                    <div class="expense-title" th:text="${expense.description}">Dinner</div>
+                                    <div class="expense-meta">
+                                        <span class="badge-category" th:text="${expense.category.displayName}">Food</span>
+                                        <span>Paid by <strong th:text="${expense.paidByName}">Alice</strong></span>
+                                        <span th:text="${#temporals.format(expense.expenseDate, 'dd MMM yyyy')}">15 Dec 2026</span>
+                                    </div>
+                                </div>
+                                <div class="expense-right">
+                                    <div class="expense-amount" th:text="'₹' + ${#numbers.formatDecimal(expense.amount, 1, 'COMMA', 2, 'POINT')}">&#8377;0.00</div>
+                                    <div class="expense-actions" th:if="${expense.canModify}">
+                                        <a th:href="@{/groups/{gid}/expenses/{eid}/edit(gid=${detail.group.id}, eid=${expense.id})}"
+                                           class="btn-link">Edit</a>
+                                        <form th:action="@{/groups/{gid}/expenses/{eid}/delete(gid=${detail.group.id}, eid=${expense.id})}"
+                                              method="post"
+                                              class="inline-form"
+                                              onsubmit="return confirm('Delete this expense?');">
+                                            <button type="submit" class="btn-link btn-link-danger">Delete</button>
+                                        </form>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="split-chips">
+                                <span class="split-chip" th:each="split : ${expense.splits}">
+                                    <span th:text="${split.userName}">Member</span>:
+                                    <strong th:text="'₹' + ${#numbers.formatDecimal(split.shareAmount, 1, 'COMMA', 2, 'POINT')}">&#8377;0.00</strong>
+                                </span>
+                            </div>
+                        </article>
+                    </div>
                 </section>
             </main>
         </div>

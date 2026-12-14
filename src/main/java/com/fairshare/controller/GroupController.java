@@ -7,6 +7,7 @@ import com.fairshare.model.ExpenseGroup;
 import com.fairshare.model.GroupCategory;
 import com.fairshare.security.FairShareUserDetails;
 import com.fairshare.service.AlreadyGroupMemberException;
+import com.fairshare.service.ExpenseService;
 import com.fairshare.service.GroupService;
 import com.fairshare.service.InvalidInviteCodeException;
 import jakarta.validation.Valid;
@@ -26,9 +27,11 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 public class GroupController {
 
     private final GroupService groupService;
+    private final ExpenseService expenseService;
 
-    public GroupController(GroupService groupService) {
+    public GroupController(GroupService groupService, ExpenseService expenseService) {
         this.groupService = groupService;
+        this.expenseService = expenseService;
     }
 
     @GetMapping
@@ -109,6 +112,7 @@ public class GroupController {
         GroupDetailView detail = groupService.getGroupDetailForMember(id, userDetails.getId());
         addUserHeaderModel(userDetails, model);
         model.addAttribute("detail", detail);
+        model.addAttribute("expenses", expenseService.getGroupExpenses(id, userDetails.getId()));
         return "groups/detail";
     }
 

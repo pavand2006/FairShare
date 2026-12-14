@@ -24,8 +24,11 @@
                     <div class="action-bar-buttons">
                         <a th:href="@{/groups/new}" class="btn btn-secondary">Create Group</a>
                         <a th:href="@{/groups/join}" class="btn btn-secondary">Join Group</a>
-                        <button type="button" class="btn btn-primary" disabled title="Coming soon">
-                            Add Expense <span class="btn-tag btn-tag-light">Soon</span>
+                        <a th:if="${!#lists.isEmpty(groups)}" th:href="@{/expenses/new}" class="btn btn-primary">
+                            Add Expense
+                        </a>
+                        <button th:if="${#lists.isEmpty(groups)}" type="button" class="btn btn-primary" disabled title="Create or join a group first">
+                            Add Expense
                         </button>
                     </div>
                 </section>
@@ -34,19 +37,19 @@
                     <article class="stat-card stat-card-featured">
                         <div class="stat-label">Total Balance</div>
                         <div class="stat-value" th:text="${totalBalance}">&#8377;0.00</div>
-                        <div class="stat-note">All settled up</div>
+                        <div class="stat-note">Settlement calculation coming soon</div>
                     </article>
 
                     <article class="stat-card">
                         <div class="stat-label">Amount Owed</div>
                         <div class="stat-value" th:text="${amountOwed}">&#8377;0.00</div>
-                        <div class="stat-note">No pending debts</div>
+                        <div class="stat-note">Settlement calculation coming soon</div>
                     </article>
 
                     <article class="stat-card">
                         <div class="stat-label">Amount Receivable</div>
                         <div class="stat-value" th:text="${amountReceivable}">&#8377;0.00</div>
-                        <div class="stat-note">No incoming settlements</div>
+                        <div class="stat-note">Settlement calculation coming soon</div>
                     </article>
                 </section>
 
