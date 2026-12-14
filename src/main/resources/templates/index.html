@@ -8,8 +8,13 @@
 </head>
 <body>
     <main class="landing">
+        <span class="brand-mark">FairShare</span>
         <h1>FairShare &mdash; Split expenses, not friendships.</h1>
-        <p class="subtitle">Shared expense management, coming soon.</p>
+        <p class="subtitle">Track shared bills, settle balances, and keep group finances clear.</p>
+        <div class="actions">
+            <a class="btn btn-primary" th:href="@{/login}">Log in</a>
+            <a class="btn btn-secondary" th:href="@{/register}">Create account</a>
+        </div>
     </main>
     <script th:src="@{/js/app.js}" defer></script>
 </body>

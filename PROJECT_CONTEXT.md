@@ -6,23 +6,26 @@
 - **Build Tool:** Maven Wrapper (`./mvnw`)
 - **Frontend:** HTML, CSS, JavaScript, Thymeleaf
 - **Persistence:** Spring Data JPA + H2 file-based database (`./data/fairshare`)
+- **Security:** Spring Security 6 (session-based auth, BCrypt, CSRF enabled, H2 console disabled)
 - **Validation:** Jakarta Validation (`spring-boot-starter-validation`)
 
 ## Architecture
 - **Package root:** `com.fairshare`
 - **Layered Spring MVC + Server-Side Rendering (Thymeleaf):**
-  - `com.fairshare.controller` — Spring MVC controllers returning Thymeleaf views (`index.html`).
-  - `src/main/resources/templates` — Thymeleaf HTML templates.
-  - `src/main/resources/static` — Static CSS (`css/style.css`) and JavaScript (`js/app.js`).
-  - `src/main/resources/application.properties` — App, JPA, and persistent H2 configuration.
-  - Future packages (`model`, `repository`, `service`, `dto`) will be added as features are implemented.
+  - `com.fairshare.config` — `SecurityConfig` (session auth, BCrypt `PasswordEncoder`, CSRF enabled, protected `/dashboard`).
+  - `com.fairshare.controller` — `HomeController` (`/`), `AuthController` (`/login`, `/register`), `DashboardController` (`/dashboard`).
+  - `com.fairshare.dto` — `RegistrationRequest` with Jakarta Validation constraints.
+  - `com.fairshare.model` — `User` entity (`users` table: `id`, `name`, `email`, `passwordHash`, `createdAt`).
+  - `com.fairshare.repository` — `UserRepository` (`findByEmail`, `existsByEmail`).
+  - `com.fairshare.security` — `FairShareUserDetails`.
+  - `com.fairshare.service` — `UserService` (email normalization, BCrypt hashing, `UserDetailsService`) and `DuplicateEmailException`.
+  - `src/main/resources/templates` — `index.html`, `login.html`, `register.html`, `dashboard.html`.
+  - `src/main/resources/static` — `css/style.css` (emerald-green fintech theme), `js/app.js`.
+  - `src/main/resources/application.properties` — App, JPA, persistent H2 config, H2 console disabled.
 
 ## Current Progress
-- Initialized Spring Boot 3.4.3 project with Java 21 and Maven Wrapper.
-- Configured persistent file-based H2 database (`jdbc:h2:file:./data/fairshare`).
-- Added `HomeController` serving `/` with `templates/index.html` ("FairShare — Split expenses, not friendships.").
-- Configured `.gitignore` and `PROJECT_CONTEXT.md`.
-- Verified build, startup, and `GET /` returning HTTP 200.
+- Stage 1 complete: Spring Boot 3.4.3, Java 21, Maven Wrapper, persistent H2, landing page.
+- Stage 2 complete: Spring Security session-based authentication, registration with validation & duplicate email handling, email normalization, BCrypt password hashing, protected `/dashboard`, POST `/logout`, H2 console disabled, emerald-green responsive UI.
 
 ## Development Rules
 - Stick to the approved stack: Java 21, Spring Boot 3.x, Thymeleaf, HTML/CSS/JS, Spring Data JPA, H2, Jakarta Validation.

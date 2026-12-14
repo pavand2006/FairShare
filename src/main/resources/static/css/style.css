@@ -1,7 +1,19 @@
 :root {
-    --bg: #f8fafc;
+    --bg: #f4f7f6;
+    --surface: #ffffff;
     --fg: #0f172a;
     --muted: #475569;
+    --border: #d1d5db;
+    --emerald: #059669;
+    --emerald-dark: #047857;
+    --emerald-soft: #ecfdf5;
+    --danger: #dc2626;
+    --danger-bg: #fef2f2;
+    --danger-border: #fecaca;
+    --success-bg: #ecfdf5;
+    --success-border: #a7f3d0;
+    --radius: 12px;
+    --shadow: 0 10px 25px rgba(15, 23, 42, 0.06);
 }
 
 * {
@@ -16,9 +28,25 @@ body {
     color: var(--fg);
     min-height: 100vh;
     display: flex;
+    flex-direction: column;
     align-items: center;
     justify-content: center;
     padding: 1.5rem;
+    line-height: 1.5;
+}
+
+.brand-mark {
+    display: inline-block;
+    font-size: 0.85rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--emerald-dark);
+    background-color: var(--emerald-soft);
+    padding: 0.3rem 0.75rem;
+    border-radius: 999px;
+    margin-bottom: 1rem;
+    text-decoration: none;
 }
 
 .landing {
@@ -26,14 +54,172 @@ body {
     max-width: 640px;
 }
 
+.card {
+    background-color: var(--surface);
+    border: 1px solid #e2e8f0;
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    width: 100%;
+    max-width: 420px;
+    padding: 2rem;
+}
+
+.dashboard-card {
+    max-width: 560px;
+}
+
 h1 {
-    font-size: 2rem;
+    font-size: 1.85rem;
     font-weight: 700;
-    line-height: 1.3;
+    line-height: 1.25;
     margin-bottom: 0.75rem;
+}
+
+.card h1 {
+    font-size: 1.5rem;
+    margin-bottom: 0.4rem;
 }
 
 .subtitle {
     color: var(--muted);
-    font-size: 1.05rem;
+    font-size: 1.02rem;
+    margin-bottom: 1.5rem;
+}
+
+.actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    justify-content: center;
+    margin-top: 1.5rem;
+}
+
+.btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.68rem 1.25rem;
+    border-radius: 8px;
+    font-size: 0.95rem;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+    border: 1px solid transparent;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.btn-primary {
+    background-color: var(--emerald);
+    color: #ffffff;
+}
+
+.btn-primary:hover {
+    background-color: var(--emerald-dark);
+}
+
+.btn-secondary {
+    background-color: var(--surface);
+    color: var(--emerald-dark);
+    border-color: var(--emerald);
+}
+
+.btn-secondary:hover {
+    background-color: var(--emerald-soft);
+}
+
+.btn-full {
+    width: 100%;
+    margin-top: 0.5rem;
+}
+
+.form-group {
+    margin-bottom: 1rem;
+    text-align: left;
+}
+
+label {
+    display: block;
+    font-size: 0.875rem;
+    font-weight: 600;
+    margin-bottom: 0.35rem;
+    color: var(--fg);
+}
+
+input[type="text"],
+input[type="email"],
+input[type="password"] {
+    width: 100%;
+    padding: 0.65rem 0.8rem;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: 0.95rem;
+    color: var(--fg);
+    background-color: var(--surface);
+}
+
+input:focus {
+    outline: none;
+    border-color: var(--emerald);
+    box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.15);
+}
+
+.field-error {
+    color: var(--danger);
+    font-size: 0.82rem;
+    margin-top: 0.3rem;
+}
+
+.alert {
+    padding: 0.75rem 0.9rem;
+    border-radius: 8px;
+    font-size: 0.9rem;
+    margin-bottom: 1rem;
+}
+
+.alert-error {
+    background-color: var(--danger-bg);
+    border: 1px solid var(--danger-border);
+    color: var(--danger);
+}
+
+.alert-success {
+    background-color: var(--success-bg);
+    border: 1px solid var(--success-border);
+    color: var(--emerald-dark);
+}
+
+.auth-footer {
+    margin-top: 1.25rem;
+    text-align: center;
+    font-size: 0.9rem;
+    color: var(--muted);
+}
+
+.auth-footer a {
+    color: var(--emerald-dark);
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.auth-footer a:hover {
+    text-decoration: underline;
+}
+
+.dashboard-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1rem;
+}
+
+@media (max-width: 480px) {
+    .card {
+        padding: 1.5rem 1.25rem;
+    }
+
+    h1 {
+        font-size: 1.55rem;
+    }
 }

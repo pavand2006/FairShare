@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard &mdash; FairShare</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+    <main class="card dashboard-card">
+        <div class="dashboard-header">
+            <span class="brand-mark">FairShare</span>
+            <form th:action="@{/logout}" method="post">
+                <button type="submit" class="btn btn-secondary">Log out</button>
+            </form>
+        </div>
+        <h1>Hello, <span th:text="${userName}">User</span></h1>
+        <p class="subtitle">You are signed in to FairShare. Expense groups and balances are coming in the next stage.</p>
+    </main>
+    <script th:src="@{/js/app.js}" defer></script>
+</body>
+</html>

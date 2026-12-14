@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Log in &mdash; FairShare</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+    <main class="card">
+        <a class="brand-mark" th:href="@{/}">FairShare</a>
+        <h1>Welcome back</h1>
+        <p class="subtitle">Log in to manage your shared expenses.</p>
+
+        <div class="alert alert-success" th:if="${registered}">
+            Account created successfully. Please log in.
+        </div>
+        <div class="alert alert-success" th:if="${param.logout}">
+            You have been logged out.
+        </div>
+        <div class="alert alert-error" th:if="${param.error}">
+            Invalid email or password.
+        </div>
+
+        <form th:action="@{/login}" method="post">
+            <div class="form-group">
+                <label for="email">Email</label>
+                <input id="email" name="email" type="email" autocomplete="email" required autofocus>
+            </div>
+            <div class="form-group">
+                <label for="password">Password</label>
+                <input id="password" name="password" type="password" autocomplete="current-password" required>
+            </div>
+            <button type="submit" class="btn btn-primary btn-full">Log in</button>
+        </form>
+
+        <p class="auth-footer">
+            New to FairShare? <a th:href="@{/register}">Create an account</a>
+        </p>
+    </main>
+    <script th:src="@{/js/app.js}" defer></script>
+</body>
+</html>
