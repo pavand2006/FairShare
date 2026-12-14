@@ -2,7 +2,9 @@ package com.fairshare.controller;
 
 import com.fairshare.dto.DashboardBalanceSummary;
 import com.fairshare.dto.GroupSummaryView;
+import com.fairshare.dto.RecentActivityItem;
 import com.fairshare.security.FairShareUserDetails;
+import com.fairshare.service.ActivityService;
 import com.fairshare.service.BalanceService;
 import com.fairshare.service.GroupService;
 import java.math.BigDecimal;
@@ -20,10 +22,15 @@ public class DashboardController {
 
     private final GroupService groupService;
     private final BalanceService balanceService;
+    private final ActivityService activityService;
 
-    public DashboardController(GroupService groupService, BalanceService balanceService) {
+    public DashboardController(
+            GroupService groupService,
+            BalanceService balanceService,
+            ActivityService activityService) {
         this.groupService = groupService;
         this.balanceService = balanceService;
+        this.activityService = activityService;
     }
 
     @GetMapping("/dashboard")
@@ -39,6 +46,10 @@ public class DashboardController {
                 ? balanceService.calculateDashboardBalances(userDetails.getId())
                 : new DashboardBalanceSummary(ZERO, ZERO, ZERO, Map.of());
 
+        List<RecentActivityItem> recentActivity = userDetails != null
+                ? activityService.getRecentActivityForUser(userDetails.getId())
+                : List.of();
+
         model.addAttribute("userName", displayName);
         model.addAttribute("userInitial", initial);
         model.addAttribute("activePage", "overview");
@@ -48,6 +59,7 @@ public class DashboardController {
         model.addAttribute("netBalanceByGroupId", balanceSummary.netBalanceByGroupId());
         model.addAttribute("groups", groups);
         model.addAttribute("groupCount", groups.size());
+        model.addAttribute("recentActivity", recentActivity);
         return "dashboard";
     }
 }

@@ -3,19 +3,139 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>FairShare</title>
+    <title>FairShare &mdash; Split expenses, not friendships.</title>
+    <link rel="icon" type="image/svg+xml" th:href="@{/favicon.svg}">
     <link rel="stylesheet" th:href="@{/css/style.css}">
 </head>
-<body>
-    <main class="landing">
-        <span class="brand-mark">FairShare</span>
-        <h1>FairShare &mdash; Split expenses, not friendships.</h1>
-        <p class="subtitle">Track shared bills, settle balances, and keep group finances clear.</p>
-        <div class="actions">
-            <a class="btn btn-primary" th:href="@{/login}">Log in</a>
-            <a class="btn btn-secondary" th:href="@{/register}">Create account</a>
+<body class="landing-body">
+    <header class="site-header">
+        <div class="site-header-inner">
+            <a class="brand-lockup" th:href="@{/}">
+                <span class="brand-icon" aria-hidden="true">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M6 4h12M6 9h12M6 4v16M11 9l6 11"/>
+                    </svg>
+                </span>
+                <span>FairShare</span>
+            </a>
+            <nav class="site-nav" aria-label="Primary">
+                <a class="btn btn-secondary btn-sm" th:href="@{/login}">Log in</a>
+                <a class="btn btn-primary btn-sm" th:href="@{/register}">Create account</a>
+            </nav>
         </div>
+    </header>
+
+    <main class="landing-main">
+        <section class="hero-section">
+            <div>
+                <span class="hero-pill">Shared Expense Clarity</span>
+                <h1 class="hero-title">FairShare &mdash; Split expenses, not friendships.</h1>
+                <p class="hero-subtitle">
+                    Track shared bills in INR, split equally or by exact amounts, and see the fewest transfers needed to settle every group balance.
+                </p>
+                <div class="hero-ctas">
+                    <a class="btn btn-primary" th:href="@{/register}">Get Started Free</a>
+                    <a class="btn btn-secondary" th:href="@{/login}">Log in</a>
+                </div>
+            </div>
+
+            <aside class="hero-preview" aria-label="Sample settlement overview">
+                <div class="preview-header">
+                    <span>Goa Weekend &middot; Illustrative Example</span>
+                    <span>3 Members</span>
+                </div>
+                <div class="preview-row">
+                    <span>Hotel &amp; Ferry (Equal Split)</span>
+                    <span class="preview-amount">&#8377;4,500.00</span>
+                </div>
+                <div class="preview-row">
+                    <span>Dinner (Custom Shares)</span>
+                    <span class="preview-amount">&#8377;1,850.00</span>
+                </div>
+                <div class="preview-row">
+                    <span>Suggested Repayment</span>
+                    <span class="preview-amount">1 transfer settles all</span>
+                </div>
+            </aside>
+        </section>
+
+        <section class="landing-section" aria-labelledby="features-heading">
+            <div class="section-header-center">
+                <h2 id="features-heading">Built for transparent group finances</h2>
+                <p>Every rupee is accounted for with exact decimal math and zero hidden adjustments.</p>
+            </div>
+
+            <div class="feature-grid">
+                <article class="feature-card">
+                    <div class="feature-icon" aria-hidden="true">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/>
+                        </svg>
+                    </div>
+                    <h3>Equal &amp; Custom Splits</h3>
+                    <p>Split bills evenly with exact paise rounding, or assign custom rupee shares per participant.</p>
+                </article>
+
+                <article class="feature-card">
+                    <div class="feature-icon" aria-hidden="true">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
+                        </svg>
+                    </div>
+                    <h3>Real-Time Net Balances</h3>
+                    <p>Know immediately what you owe and what is owed to you across every group you belong to.</p>
+                </article>
+
+                <article class="feature-card">
+                    <div class="feature-icon" aria-hidden="true">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
+                        </svg>
+                    </div>
+                    <h3>Smart Debt Simplification</h3>
+                    <p>Minimize transfers between roommates or trip members and record repayments as you settle up.</p>
+                </article>
+            </div>
+        </section>
+
+        <section class="landing-section" aria-labelledby="how-heading">
+            <div class="section-header-center">
+                <h2 id="how-heading">How FairShare works</h2>
+                <p>Three simple steps from shared bill to settled balance.</p>
+            </div>
+
+            <div class="steps-grid">
+                <article class="step-card">
+                    <span class="step-num">1</span>
+                    <h3>Create or Join a Group</h3>
+                    <p>Start a group for your flat, trip, or dinner and invite members with a secure code.</p>
+                </article>
+
+                <article class="step-card">
+                    <span class="step-num">2</span>
+                    <h3>Log Shared Expenses</h3>
+                    <p>Record who paid and split equally or by custom shares among selected participants.</p>
+                </article>
+
+                <article class="step-card">
+                    <span class="step-num">3</span>
+                    <h3>Record Repayments</h3>
+                    <p>Follow suggested settlements and log payments made via Cash, UPI, or bank transfer.</p>
+                </article>
+            </div>
+        </section>
+
+        <section class="landing-section">
+            <div class="cta-banner">
+                <h2>Ready to keep group expenses effortless?</h2>
+                <p>Create your free FairShare account in seconds and invite your group.</p>
+                <a class="btn btn-light" th:href="@{/register}">Create your account</a>
+            </div>
+        </section>
     </main>
-    <script th:src="@{/js/app.js}" defer></script>
+
+    <footer class="site-footer">
+        <p>FairShare &mdash; Shared expense tracking and settlement ledger. FairShare does not process or transfer money directly.</p>
+    </footer>
 </body>
 </html>
