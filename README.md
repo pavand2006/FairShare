@@ -1,6 +1,6 @@
 # FairShare
 
-Shared expense management web application built with Java 21, Spring Boot 3.4, Thymeleaf, Spring Security, Spring Data JPA, H2 (dev), and PostgreSQL + Flyway (prod).
+Shared expense management web application built with Java 21, Spring Boot 4.1.3, Thymeleaf, Spring Security, Spring Data JPA, H2 (dev), and PostgreSQL + Flyway (prod).
 
 > FairShare tracks shared expenses, balances, simplified debt suggestions, and manually recorded repayments. It does not process or transfer money.
 
@@ -18,28 +18,39 @@ Run tests:
 ./mvnw test
 ```
 
-## Production Configuration (PostgreSQL + Flyway)
+## Required Production Environment Variables
 
-Set the `prod` profile and provide database credentials via environment variables (see `.env.example`):
-
-```bash
-export SPRING_PROFILES_ACTIVE=prod
-export PORT=8080
-export SPRING_DATASOURCE_URL=jdbc:postgresql://<host>:5432/fairshare
-export SPRING_DATASOURCE_USERNAME=<db_user>
-export SPRING_DATASOURCE_PASSWORD=<db_password>
-export SESSION_COOKIE_SECURE=true
-```
+| Variable | Description | Example |
+|---|---|---|
+| `SPRING_PROFILES_ACTIVE` | Active Spring profile | `prod` |
+| `PORT` | HTTP server port (set automatically by Render) | `8080` |
+| `SPRING_DATASOURCE_URL` | PostgreSQL JDBC URL with TLS certificate verification (`sslmode=verify-full`) | `jdbc:postgresql://<host>/<db>?sslmode=verify-full` |
+| `SPRING_DATASOURCE_USERNAME` | PostgreSQL username | `fairshare_user` |
+| `SPRING_DATASOURCE_PASSWORD` | PostgreSQL password | *(secret)* |
+| `SESSION_COOKIE_SECURE` | Enforce `Secure` flag on session cookie | `true` |
 
 In `prod` mode:
-- Flyway automatically runs migrations from `src/main/resources/db/migration` (`V1__init_schema.sql`).
+- Flyway runs migrations from `src/main/resources/db/migration` (`V1__init_schema.sql`).
 - Hibernate runs with `ddl-auto=validate` and `show-sql=false`.
 - H2 console is disabled, error stack traces/messages are suppressed, and session cookies enforce `HttpOnly`, `Secure`, and `SameSite=Lax`.
-- Health check is available at `GET /health`.
+- `server.forward-headers-strategy=native` restricts `X-Forwarded-*` trust to internal reverse-proxy IPs.
+- Health check endpoint: `GET /health`.
 
-## Docker Startup
+## Deploying on Render + Neon PostgreSQL
 
-Build and run with Docker:
+1. **Create a Neon PostgreSQL database:**
+   - Create a project and database (e.g. `fairshare`) in Neon.
+   - Note the host, database name, username, and password.
+   - Construct the JDBC URL with full TLS certificate + hostname verification (Neon uses public CA certificates included in the Java 21 truststore):
+     `jdbc:postgresql://<neon-host>/fairshare?sslmode=verify-full`
+   - Production uses a compact HikariCP pool (`maximum-pool-size=5`, `minimum-idle=1`, `connection-timeout=20000`) and caps container JVM memory (`-Xms128m -Xmx256m -XX:MaxMetaspaceSize=128m`) for Render's 512 MB RAM tier.
+2. **Create a Render Web Service:**
+   - Connect your Git repository and select **Docker** as the runtime (uses the root `Dockerfile`).
+   - Set **Health Check Path** to `/health`.
+   - Add the required environment variables listed above in the Render dashboard (`SPRING_PROFILES_ACTIVE=prod`, `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD`, `SESSION_COOKIE_SECURE=true`).
+   - Deploy. Render terminates TLS at the edge and forwards HTTPS traffic to the container port.
+
+## Docker Startup (Local / Self-Hosted)
 
 ```bash
 docker build -t fairshare:latest .

@@ -49,7 +49,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -152,12 +152,22 @@ class SecurityHardeningAndProductionTests {
 
     @Test
     void sessionIdRotatesOnLoginToPreventSessionFixation() throws Exception {
-        MockHttpSession preLoginSession = new MockHttpSession();
+        MvcResult getLogin = mockMvc.perform(get("/login"))
+                .andExpect(status().isOk())
+                .andReturn();
+
+        MockHttpSession preLoginSession = (MockHttpSession) getLogin.getRequest().getSession(false);
+        assertThat(preLoginSession).isNotNull();
         String originalId = preLoginSession.getId();
 
         MvcResult result = mockMvc.perform(post("/login")
                         .with(csrf())
                         .session(preLoginSession)
+                        .with(req -> {
+                            req.setRequestedSessionId(originalId);
+                            req.setRequestedSessionIdValid(true);
+                            return req;
+                        })
                         .param("email", "alice@example.com")
                         .param("password", "Password123"))
                 .andExpect(status().is3xxRedirection())

@@ -2,7 +2,7 @@
 
 ## Tech Stack
 - **Language:** Java 21
-- **Framework:** Spring Boot 3.4.3
+- **Framework:** Spring Boot 4.1.3
 - **Build Tool:** Maven Wrapper (`./mvnw`)
 - **Frontend:** HTML, CSS, JavaScript, Thymeleaf
 - **Persistence:** Spring Data JPA + H2 file-based database (`./data/fairshare`, `dev` profile) and PostgreSQL + Flyway (`prod` profile)
@@ -34,9 +34,11 @@
 - Stage 8 complete: Payment Settlement Management (`Settlement`, `PaymentMethod`, `SettlementService` with `PESSIMISTIC_WRITE` group-level locking, suggestion revalidation, duplicate submission token protection, `BalanceService` updated with `settlementsSent - settlementsReceived`, recorder-only undo, Record Payment & Settlement History UI).
 - Stage 9 complete: Premium UI & UX Polishing (forest/emerald/mint/off-white/charcoal design system, SVG favicon & inline icons, redesigned landing page, real dashboard Recent Activity feed via `ActivityService`, removal of unfinished coming-soon sidebar links, accessible focus states & reduced-motion support).
 - Stage 10 complete: Production Readiness & Security Hardening (`dev`/`prod` profiles, PostgreSQL + Flyway `V1__init_schema.sql`, `ddl-auto=validate` in `prod`, DB-backed settlement idempotency, strict CSP & security headers, `AuthRateLimitFilter`, `/health` endpoint, multi-stage non-root `Dockerfile`, `.dockerignore`, `.env.example`, `README.md`).
+- Stage 11A complete: Pre-deployment audit (verified PostgreSQL Flyway schema parity, `server.forward-headers-strategy=native` for trusted proxy IP handling, Render + Neon PostgreSQL deployment docs).
+- Final Deployment Compatibility complete: Migrated to supported Spring Boot `4.1.3` (modularized starters `webmvc`, `flyway`, `webmvc-test`, `security-test`), tuned Dockerfile JVM memory (`-Xms128m -Xmx256m -XX:MaxMetaspaceSize=128m`) for Render 512 MB RAM, configured Neon-friendly HikariCP pool (`maximum-pool-size=5`), and documented `sslmode=verify-full` TLS verification.
 
 ## Development Rules
-- Stick to the approved stack: Java 21, Spring Boot 3.x, Thymeleaf, HTML/CSS/JS, Spring Data JPA, H2, Jakarta Validation.
+- Stick to the approved stack: Java 21, Spring Boot 4.1.x, Thymeleaf, HTML/CSS/JS, Spring Data JPA, H2, PostgreSQL, Jakarta Validation.
 - Do not introduce MySQL, React, or Node.js.
 - Keep dependencies minimal; avoid unnecessary files or premature abstractions.
 - Implement features incrementally and verify with builds/tests and live HTTP checks.
