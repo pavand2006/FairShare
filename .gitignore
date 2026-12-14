@@ -1,0 +1,20 @@
+# Build & Maven
+target/
+!.mvn/wrapper/maven-wrapper.jar
+
+# H2 Database
+data/
+*.mv.db
+*.trace.db
+
+# IDEs
+.idea/
+*.iml
+.vscode/
+.settings/
+.classpath
+.project
+
+# OS & Logs
+.DS_Store
+*.log
