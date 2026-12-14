@@ -9,12 +9,19 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
 
 @Entity
-@Table(name = "settlements")
+@Table(
+    name = "settlements",
+    uniqueConstraints = @UniqueConstraint(
+        name = "uk_settlement_idempotency",
+        columnNames = {"group_id", "from_user_id", "idempotency_key"}
+    )
+)
 public class Settlement {
 
     @Id
@@ -43,6 +50,9 @@ public class Settlement {
     @Column(length = 300)
     private String note;
 
+    @Column(name = "idempotency_key", length = 64)
+    private String idempotencyKey;
+
     @Column(name = "created_by", nullable = false)
     private Long createdBy;
 
@@ -60,6 +70,7 @@ public class Settlement {
             PaymentMethod paymentMethod,
             LocalDate paymentDate,
             String note,
+            String idempotencyKey,
             Long createdBy) {
         this.groupId = groupId;
         this.fromUserId = fromUserId;
@@ -68,6 +79,7 @@ public class Settlement {
         this.paymentMethod = paymentMethod;
         this.paymentDate = paymentDate;
         this.note = note;
+        this.idempotencyKey = idempotencyKey;
         this.createdBy = createdBy;
     }
 
@@ -108,6 +120,10 @@ public class Settlement {
 
     public String getNote() {
         return note;
+    }
+
+    public String getIdempotencyKey() {
+        return idempotencyKey;
     }
 
     public Long getCreatedBy() {

@@ -16,6 +16,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -50,6 +51,13 @@ public class SettlementService {
 
         if (!groupMemberRepository.existsByGroupIdAndUserId(groupId, authenticatedUserId)) {
             throw new GroupAccessDeniedException("You are not a member of this group.");
+        }
+
+        String idempotencyKey = normalizeIdempotencyKey(request.getSubmissionToken());
+        if (idempotencyKey != null && settlementRepository
+                .findByGroupIdAndFromUserIdAndIdempotencyKey(groupId, authenticatedUserId, idempotencyKey)
+                .isPresent()) {
+            throw new InvalidSettlementException("amount", "This payment has already been recorded.");
         }
 
         Long toUserId = request.getToUserId();
@@ -94,9 +102,22 @@ public class SettlementService {
                 request.getPaymentMethod(),
                 request.getPaymentDate(),
                 note,
+                idempotencyKey,
                 authenticatedUserId
         );
-        return settlementRepository.save(settlement);
+        try {
+            return settlementRepository.saveAndFlush(settlement);
+        } catch (DataIntegrityViolationException ex) {
+            throw new InvalidSettlementException("amount", "This payment has already been recorded.");
+        }
+    }
+
+    private String normalizeIdempotencyKey(String token) {
+        if (token == null || token.isBlank()) {
+            return null;
+        }
+        String trimmed = token.trim();
+        return trimmed.length() > 64 ? trimmed.substring(0, 64) : trimmed;
     }
 
     @Transactional

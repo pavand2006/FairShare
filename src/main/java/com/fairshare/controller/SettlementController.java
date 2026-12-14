@@ -9,13 +9,10 @@ import com.fairshare.service.DebtSimplificationService;
 import com.fairshare.service.GroupService;
 import com.fairshare.service.InvalidSettlementException;
 import com.fairshare.service.SettlementService;
-import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
 import java.math.BigDecimal;
 import java.time.LocalDate;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
 import java.util.UUID;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
@@ -32,8 +29,6 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 @Controller
 @RequestMapping("/groups/{groupId}/settlements")
 public class SettlementController {
-
-    private static final String SESSION_TOKENS_ATTR = "fairshareSettlementTokens";
 
     private final SettlementService settlementService;
     private final GroupService groupService;
@@ -54,7 +49,6 @@ public class SettlementController {
             @RequestParam(required = false) Long toUserId,
             @RequestParam(required = false) BigDecimal amount,
             @AuthenticationPrincipal FairShareUserDetails userDetails,
-            HttpSession session,
             Model model) {
 
         GroupDetailView detail = groupService.getGroupDetailForMember(groupId, userDetails.getId());
@@ -67,6 +61,7 @@ public class SettlementController {
         SettlementRequest form = new SettlementRequest();
         form.setPaymentDate(LocalDate.now());
         form.setPaymentMethod(PaymentMethod.UPI);
+        form.setSubmissionToken(UUID.randomUUID().toString());
 
         SettlementSuggestion matched = null;
         if (toUserId != null) {
@@ -86,9 +81,6 @@ public class SettlementController {
             form.setAmount(amount);
         }
 
-        String token = issueSubmissionToken(session);
-        form.setSubmissionToken(token);
-
         populateFormModel(userDetails, model, detail, form, myPayableSuggestions, matched);
         return "settlements/form";
     }
@@ -99,7 +91,6 @@ public class SettlementController {
             @AuthenticationPrincipal FairShareUserDetails userDetails,
             @Valid @ModelAttribute("settlementRequest") SettlementRequest settlementRequest,
             BindingResult bindingResult,
-            HttpSession session,
             Model model,
             RedirectAttributes redirectAttributes) {
 
@@ -115,12 +106,7 @@ public class SettlementController {
                 .findFirst()
                 .orElse(null);
 
-        if (!consumeSubmissionTokenIfPresent(session, settlementRequest.getSubmissionToken())) {
-            bindingResult.reject("duplicate", "This payment was already submitted. Please refresh before submitting again.");
-        }
-
         if (bindingResult.hasErrors()) {
-            settlementRequest.setSubmissionToken(issueSubmissionToken(session));
             populateFormModel(userDetails, model, detail, settlementRequest, myPayableSuggestions, matched);
             return "settlements/form";
         }
@@ -129,7 +115,6 @@ public class SettlementController {
             settlementService.recordSettlement(groupId, userDetails.getId(), settlementRequest);
         } catch (InvalidSettlementException ex) {
             bindingResult.rejectValue(ex.getField(), "invalid", ex.getMessage());
-            settlementRequest.setSubmissionToken(issueSubmissionToken(session));
             populateFormModel(userDetails, model, detail, settlementRequest, myPayableSuggestions, matched);
             return "settlements/form";
         }
@@ -168,29 +153,5 @@ public class SettlementController {
         model.addAttribute("paymentMethods", PaymentMethod.values());
         model.addAttribute("myPayableSuggestions", myPayableSuggestions);
         model.addAttribute("matchedSuggestion", matchedSuggestion);
-    }
-
-    @SuppressWarnings("unchecked")
-    private synchronized String issueSubmissionToken(HttpSession session) {
-        Set<String> tokens = (Set<String>) session.getAttribute(SESSION_TOKENS_ATTR);
-        if (tokens == null) {
-            tokens = new HashSet<>();
-            session.setAttribute(SESSION_TOKENS_ATTR, tokens);
-        }
-        String token = UUID.randomUUID().toString();
-        tokens.add(token);
-        return token;
-    }
-
-    @SuppressWarnings("unchecked")
-    private synchronized boolean consumeSubmissionTokenIfPresent(HttpSession session, String token) {
-        if (token == null || token.isBlank()) {
-            return true;
-        }
-        Set<String> tokens = (Set<String>) session.getAttribute(SESSION_TOKENS_ATTR);
-        if (tokens == null) {
-            return false;
-        }
-        return tokens.remove(token);
     }
 }

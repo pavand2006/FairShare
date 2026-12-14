@@ -34,7 +34,7 @@
                         </div>
 
                         <div th:if="${!#lists.isEmpty(groups)}">
-                            <p class="section-subcopy" style="margin-bottom: 1rem;">Choose which group this expense belongs to:</p>
+                            <p class="section-subcopy mb-1">Choose which group this expense belongs to:</p>
                             <div class="group-list">
                                 <a th:each="group : ${groups}"
                                    th:href="@{/groups/{id}/expenses/new(id=${group.id})}"

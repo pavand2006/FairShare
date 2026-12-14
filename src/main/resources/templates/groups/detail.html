@@ -172,7 +172,7 @@
                                       th:action="@{/groups/{gid}/settlements/{sid}/delete(gid=${detail.group.id}, sid=${p.id})}"
                                       method="post"
                                       class="inline-form"
-                                      onsubmit="return confirm('Undo this recorded payment?');">
+                                      data-confirm="Undo this recorded payment?">
                                     <button type="submit" class="btn-link btn-link-danger">Undo</button>
                                 </form>
                             </div>
@@ -212,7 +212,7 @@
                                         <form th:action="@{/groups/{gid}/expenses/{eid}/delete(gid=${detail.group.id}, eid=${expense.id})}"
                                               method="post"
                                               class="inline-form"
-                                              onsubmit="return confirm('Delete this expense?');">
+                                              data-confirm="Delete this expense?">
                                             <button type="submit" class="btn-link btn-link-danger">Delete</button>
                                         </form>
                                     </div>

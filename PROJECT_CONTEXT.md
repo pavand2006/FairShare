@@ -5,23 +5,23 @@
 - **Framework:** Spring Boot 3.4.3
 - **Build Tool:** Maven Wrapper (`./mvnw`)
 - **Frontend:** HTML, CSS, JavaScript, Thymeleaf
-- **Persistence:** Spring Data JPA + H2 file-based database (`./data/fairshare`)
-- **Security:** Spring Security 6 (session-based auth, BCrypt, CSRF enabled, H2 console disabled)
+- **Persistence:** Spring Data JPA + H2 file-based database (`./data/fairshare`, `dev` profile) and PostgreSQL + Flyway (`prod` profile)
+- **Security:** Spring Security 6 (session-based auth, BCrypt, CSRF enabled, strict CSP & security headers, session fixation migration, bounded auth rate limiting, H2 console disabled)
 - **Validation:** Jakarta Validation (`spring-boot-starter-validation`)
 
 ## Architecture
 - **Package root:** `com.fairshare`
 - **Layered Spring MVC + Server-Side Rendering (Thymeleaf):**
-  - `com.fairshare.config` — `SecurityConfig` (session auth, BCrypt `PasswordEncoder`, CSRF enabled, protected `/dashboard`, `/groups/**`, `/expenses/**`).
-  - `com.fairshare.controller` — `HomeController` (`/`), `AuthController` (`/login`, `/register`), `DashboardController` (`/dashboard`), `GroupController` (`/groups/**`), `ExpenseController` (`/expenses/new`, `/groups/{groupId}/expenses/**`), `SettlementController` (`/groups/{groupId}/settlements/**`).
+  - `com.fairshare.config` — `SecurityConfig` (session auth, BCrypt `PasswordEncoder`, CSRF enabled, strict CSP & security headers, session fixation protection, `AuthRateLimitFilter`).
+  - `com.fairshare.controller` — `HomeController` (`/`), `AuthController` (`/login`, `/register`), `DashboardController` (`/dashboard`), `GroupController` (`/groups/**`), `ExpenseController` (`/expenses/new`, `/groups/{groupId}/expenses/**`), `SettlementController` (`/groups/{groupId}/settlements/**`), `HealthController` (`/health`).
   - `com.fairshare.dto` — `RegistrationRequest`, `CreateGroupRequest`, `JoinGroupRequest`, `GroupSummaryView`, `GroupMemberView`, `GroupDetailView`, `ExpenseRequest`, `ExpenseSplitView`, `ExpenseView`, `MemberBalanceView`, `GroupBalanceSummary`, `DashboardBalanceSummary`, `SettlementSuggestion`, `SettlementRequest`, `SettlementView`, `RecentActivityItem`.
-  - `com.fairshare.model` — `User` (`users`), `ExpenseGroup` (`expense_groups`), `GroupMember` (`group_members`), `Expense` (`expenses`), `ExpenseSplit` (`expense_splits`), `Settlement` (`settlements`), `GroupCategory`, `GroupRole`, `ExpenseCategory`, `SplitMethod`, `PaymentMethod`.
+  - `com.fairshare.model` — `User` (`users`), `ExpenseGroup` (`expense_groups`), `GroupMember` (`group_members`), `Expense` (`expenses`), `ExpenseSplit` (`expense_splits`), `Settlement` (`settlements` with `idempotency_key`), `GroupCategory`, `GroupRole`, `ExpenseCategory`, `SplitMethod`, `PaymentMethod`.
   - `com.fairshare.repository` — `UserRepository`, `ExpenseGroupRepository` (with `PESSIMISTIC_WRITE` group-level locking), `GroupMemberRepository`, `ExpenseRepository`, `ExpenseSplitRepository`, `SettlementRepository`.
-  - `com.fairshare.security` — `FairShareUserDetails`.
+  - `com.fairshare.security` — `FairShareUserDetails`, `AuthRateLimitFilter`.
   - `com.fairshare.service` — `UserService`, `GroupService`, `ExpenseService`, `BalanceService`, `DebtSimplificationService`, `SettlementService`, `ActivityService`, and domain exceptions.
   - `src/main/resources/templates` — `index.html` (full landing page), `login.html`, `register.html`, `dashboard.html`, `fragments/layout.html`, `groups/{list,create,join,detail}.html`, `expenses/{form,select-group}.html`, and `settlements/form.html`.
-  - `src/main/resources/static` — `favicon.svg`, `css/style.css` (`#123D30` forest / `#16805D` emerald / `#E7F2EC` mint / `#F8FAF9` off-white / `#17221E` charcoal design system), `js/app.js` (mobile drawer, copy-invite-code, custom split preview).
-  - `src/main/resources/application.properties` — App, JPA, persistent H2 config, H2 console disabled.
+  - `src/main/resources/static` — `favicon.svg`, `css/style.css` (`#123D30` forest / `#16805D` emerald / `#E7F2EC` mint / `#F8FAF9` off-white / `#17221E` charcoal design system), `js/app.js` (mobile drawer, copy-invite-code, custom split preview, `data-confirm` handlers).
+  - `src/main/resources/application*.properties` & `db/migration/V1__init_schema.sql` — `dev` (H2) and `prod` (PostgreSQL + Flyway + `ddl-auto=validate` + secure cookies + suppressed error details).
 
 ## Current Progress
 - Stage 1 complete: Spring Boot 3.4.3, Java 21, Maven Wrapper, persistent H2, landing page.
@@ -33,6 +33,7 @@
 - Stage 7 complete: Smart Debt Simplification (`DebtSimplificationService` using two `PriorityQueue`s with deterministic `userId` tie-breaking, `BigDecimal` arithmetic, zero-sum validation, dynamic Suggested Settlements UI on group details).
 - Stage 8 complete: Payment Settlement Management (`Settlement`, `PaymentMethod`, `SettlementService` with `PESSIMISTIC_WRITE` group-level locking, suggestion revalidation, duplicate submission token protection, `BalanceService` updated with `settlementsSent - settlementsReceived`, recorder-only undo, Record Payment & Settlement History UI).
 - Stage 9 complete: Premium UI & UX Polishing (forest/emerald/mint/off-white/charcoal design system, SVG favicon & inline icons, redesigned landing page, real dashboard Recent Activity feed via `ActivityService`, removal of unfinished coming-soon sidebar links, accessible focus states & reduced-motion support).
+- Stage 10 complete: Production Readiness & Security Hardening (`dev`/`prod` profiles, PostgreSQL + Flyway `V1__init_schema.sql`, `ddl-auto=validate` in `prod`, DB-backed settlement idempotency, strict CSP & security headers, `AuthRateLimitFilter`, `/health` endpoint, multi-stage non-root `Dockerfile`, `.dockerignore`, `.env.example`, `README.md`).
 
 ## Development Rules
 - Stick to the approved stack: Java 21, Spring Boot 3.x, Thymeleaf, HTML/CSS/JS, Spring Data JPA, H2, Jakarta Validation.

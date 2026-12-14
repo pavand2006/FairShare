@@ -15,6 +15,7 @@ data/
 .classpath
 .project
 
-# OS & Logs
+# OS, Env & Logs
 .DS_Store
+.env
 *.log

@@ -13,4 +13,6 @@ public interface SettlementRepository extends JpaRepository<Settlement, Long> {
     List<Settlement> findTop10ByGroupIdInOrderByPaymentDateDescCreatedAtDesc(Collection<Long> groupIds);
 
     Optional<Settlement> findByIdAndGroupId(Long id, Long groupId);
+
+    Optional<Settlement> findByGroupIdAndFromUserIdAndIdempotencyKey(Long groupId, Long fromUserId, String idempotencyKey);
 }

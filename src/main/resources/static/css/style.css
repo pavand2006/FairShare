@@ -798,6 +798,10 @@ a.nav-item:hover {
     color: var(--muted);
 }
 
+.mb-1 {
+    margin-bottom: 1rem;
+}
+
 .action-bar-buttons {
     display: flex;
     flex-wrap: wrap;
