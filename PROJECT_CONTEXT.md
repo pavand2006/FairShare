@@ -12,12 +12,12 @@
 ## Architecture
 - **Package root:** `com.fairshare`
 - **Layered Spring MVC + Server-Side Rendering (Thymeleaf):**
-  - `com.fairshare.config` — `SecurityConfig` (session auth, BCrypt `PasswordEncoder`, CSRF enabled, strict CSP & security headers, session fixation protection, `AuthRateLimitFilter`).
+  - `com.fairshare.config` — `SecurityConfig` (session auth, BCrypt `PasswordEncoder`, persistent 30-day remember-me, CSRF enabled, strict CSP & security headers, session fixation protection, `AuthRateLimitFilter`).
   - `com.fairshare.controller` — `HomeController` (`/`), `AuthController` (`/login`, `/register`), `DashboardController` (`/dashboard`), `GroupController` (`/groups/**`), `ExpenseController` (`/expenses/new`, `/groups/{groupId}/expenses/**`), `SettlementController` (`/groups/{groupId}/settlements/**`), `HealthController` (`/health`).
   - `com.fairshare.dto` — `RegistrationRequest`, `CreateGroupRequest`, `JoinGroupRequest`, `GroupSummaryView`, `GroupMemberView`, `GroupDetailView`, `ExpenseRequest`, `ExpenseSplitView`, `ExpenseView`, `MemberBalanceView`, `GroupBalanceSummary`, `DashboardBalanceSummary`, `SettlementSuggestion`, `SettlementRequest`, `SettlementView`, `RecentActivityItem`.
-  - `com.fairshare.model` — `User` (`users`), `ExpenseGroup` (`expense_groups`), `GroupMember` (`group_members`), `Expense` (`expenses`), `ExpenseSplit` (`expense_splits`), `Settlement` (`settlements` with `idempotency_key`), `GroupCategory`, `GroupRole`, `ExpenseCategory`, `SplitMethod`, `PaymentMethod`.
-  - `com.fairshare.repository` — `UserRepository`, `ExpenseGroupRepository` (with `PESSIMISTIC_WRITE` group-level locking), `GroupMemberRepository`, `ExpenseRepository`, `ExpenseSplitRepository`, `SettlementRepository`.
-  - `com.fairshare.security` — `FairShareUserDetails`, `AuthRateLimitFilter`.
+  - `com.fairshare.model` — `User` (`users`), `ExpenseGroup` (`expense_groups`), `GroupMember` (`group_members`), `Expense` (`expenses`), `ExpenseSplit` (`expense_splits`), `Settlement` (`settlements` with `idempotency_key`), `PersistentLogin` (`persistent_logins`), `GroupCategory`, `GroupRole`, `ExpenseCategory`, `SplitMethod`, `PaymentMethod`.
+  - `com.fairshare.repository` — `UserRepository`, `ExpenseGroupRepository` (with `PESSIMISTIC_WRITE` group-level locking), `GroupMemberRepository`, `ExpenseRepository`, `ExpenseSplitRepository`, `SettlementRepository`, `PersistentLoginRepository`.
+  - `com.fairshare.security` — `FairShareUserDetails`, `AuthRateLimitFilter`, `JpaPersistentTokenRepository`.
   - `com.fairshare.service` — `UserService`, `GroupService`, `ExpenseService`, `BalanceService`, `DebtSimplificationService`, `SettlementService`, `ActivityService`, and domain exceptions.
   - `src/main/resources/templates` — `index.html` (full landing page), `login.html`, `register.html`, `dashboard.html`, `fragments/layout.html`, `groups/{list,create,join,detail}.html`, `expenses/{form,select-group}.html`, and `settlements/form.html`.
   - `src/main/resources/static` — `favicon.svg`, `css/style.css` (`#123D30` forest / `#16805D` emerald / `#E7F2EC` mint / `#F8FAF9` off-white / `#17221E` charcoal design system), `js/app.js` (mobile drawer, copy-invite-code, custom split preview, `data-confirm` handlers).
@@ -36,6 +36,7 @@
 - Stage 10 complete: Production Readiness & Security Hardening (`dev`/`prod` profiles, PostgreSQL + Flyway `V1__init_schema.sql`, `ddl-auto=validate` in `prod`, DB-backed settlement idempotency, strict CSP & security headers, `AuthRateLimitFilter`, `/health` endpoint, multi-stage non-root `Dockerfile`, `.dockerignore`, `.env.example`, `README.md`).
 - Stage 11A complete: Pre-deployment audit (verified PostgreSQL Flyway schema parity, `server.forward-headers-strategy=native` for trusted proxy IP handling, Render + Neon PostgreSQL deployment docs).
 - Final Deployment Compatibility complete: Migrated to supported Spring Boot `4.1.3` (modularized starters `webmvc`, `flyway`, `webmvc-test`, `security-test`), tuned Dockerfile JVM memory (`-Xms128m -Xmx256m -XX:MaxMetaspaceSize=128m`) for Render 512 MB RAM, configured Neon-friendly HikariCP pool (`maximum-pool-size=5`), and documented `sslmode=verify-full` TLS verification.
+- Stage 12 complete: Secure Persistent Login (DB-backed 30-day `PersistentTokenBasedRememberMeServices` via `JpaPersistentTokenRepository` & `V2__persistent_logins.sql`, `HttpOnly`/`Secure`/`SameSite=Lax` cookies, token rotation, logout revocation, externalized `REMEMBER_ME_KEY`, and `"Keep me signed in for 30 days"` login option).
 
 ## Development Rules
 - Stick to the approved stack: Java 21, Spring Boot 4.1.x, Thymeleaf, HTML/CSS/JS, Spring Data JPA, H2, PostgreSQL, Jakarta Validation.

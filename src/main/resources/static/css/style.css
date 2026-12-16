@@ -545,6 +545,11 @@ input:focus,
     text-decoration: underline;
 }
 
+.remember-me-group {
+    margin-top: -0.25rem;
+    margin-bottom: 1.1rem;
+}
+
 /* ================================
    App Shell (Sidebar + Header)
    ================================ */

@@ -27,10 +27,11 @@ Run tests:
 | `SPRING_DATASOURCE_URL` | PostgreSQL JDBC URL with TLS certificate verification (`sslmode=verify-full`) | `jdbc:postgresql://<host>/<db>?sslmode=verify-full` |
 | `SPRING_DATASOURCE_USERNAME` | PostgreSQL username | `fairshare_user` |
 | `SPRING_DATASOURCE_PASSWORD` | PostgreSQL password | *(secret)* |
-| `SESSION_COOKIE_SECURE` | Enforce `Secure` flag on session cookie | `true` |
+| `SESSION_COOKIE_SECURE` | Enforce `Secure` flag on session and remember-me cookies | `true` |
+| `REMEMBER_ME_KEY` | Stable random secret for signing persistent remember-me cookies (required in `prod`) | *(secret)* |
 
 In `prod` mode:
-- Flyway runs migrations from `src/main/resources/db/migration` (`V1__init_schema.sql`).
+- Flyway runs migrations from `src/main/resources/db/migration` (`V1__init_schema.sql`, `V2__persistent_logins.sql`).
 - Hibernate runs with `ddl-auto=validate` and `show-sql=false`.
 - H2 console is disabled, error stack traces/messages are suppressed, and session cookies enforce `HttpOnly`, `Secure`, and `SameSite=Lax`.
 - `server.forward-headers-strategy=native` restricts `X-Forwarded-*` trust to internal reverse-proxy IPs.

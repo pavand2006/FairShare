@@ -1,15 +1,20 @@
 package com.fairshare.config;
 
 import com.fairshare.security.AuthRateLimitFilter;
+import com.fairshare.security.JpaPersistentTokenRepository;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
+import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.RememberMeServices;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.security.web.authentication.rememberme.PersistentTokenBasedRememberMeServices;
 import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter;
 import org.springframework.security.web.header.writers.StaticHeadersWriter;
 
@@ -17,10 +22,16 @@ import org.springframework.security.web.header.writers.StaticHeadersWriter;
 @EnableWebSecurity
 public class SecurityConfig {
 
-    private final AuthRateLimitFilter authRateLimitFilter;
+    private static final int THIRTY_DAYS_SECONDS = 30 * 24 * 60 * 60;
 
-    public SecurityConfig(AuthRateLimitFilter authRateLimitFilter) {
+    private final AuthRateLimitFilter authRateLimitFilter;
+    private final JpaPersistentTokenRepository persistentTokenRepository;
+
+    public SecurityConfig(
+            AuthRateLimitFilter authRateLimitFilter,
+            JpaPersistentTokenRepository persistentTokenRepository) {
         this.authRateLimitFilter = authRateLimitFilter;
+        this.persistentTokenRepository = persistentTokenRepository;
     }
 
     @Bean
@@ -29,7 +40,30 @@ public class SecurityConfig {
     }
 
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+    public RememberMeServices rememberMeServices(
+            UserDetailsService userDetailsService,
+            @Value("${fairshare.security.remember-me-key}") String rememberMeKey,
+            @Value("${server.servlet.session.cookie.secure:false}") boolean secureCookie) {
+
+        PersistentTokenBasedRememberMeServices services = new PersistentTokenBasedRememberMeServices(
+                rememberMeKey, userDetailsService, persistentTokenRepository);
+        services.setTokenValiditySeconds(THIRTY_DAYS_SECONDS);
+        services.setParameter("remember-me");
+        services.setCookieName("remember-me");
+        services.setUseSecureCookie(secureCookie);
+        services.setCookieCustomizer(cookie -> {
+            cookie.setHttpOnly(true);
+            cookie.setSecure(secureCookie);
+            cookie.setAttribute("SameSite", "Lax");
+        });
+        return services;
+    }
+
+    @Bean
+    public SecurityFilterChain securityFilterChain(
+            HttpSecurity http,
+            RememberMeServices rememberMeServices,
+            @Value("${fairshare.security.remember-me-key}") String rememberMeKey) throws Exception {
         http
             .addFilterBefore(authRateLimitFilter, UsernamePasswordAuthenticationFilter.class)
             .authorizeHttpRequests(auth -> auth
@@ -59,11 +93,15 @@ public class SecurityConfig {
                 .failureUrl("/login?error")
                 .permitAll()
             )
+            .rememberMe(rm -> rm
+                .rememberMeServices(rememberMeServices)
+                .key(rememberMeKey)
+            )
             .logout(logout -> logout
                 .logoutUrl("/logout")
                 .logoutSuccessUrl("/login?logout")
                 .invalidateHttpSession(true)
-                .deleteCookies("JSESSIONID")
+                .deleteCookies("JSESSIONID", "remember-me")
                 .permitAll()
             );
 
