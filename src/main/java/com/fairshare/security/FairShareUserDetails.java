@@ -5,6 +5,7 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -19,6 +20,7 @@ public class FairShareUserDetails implements UserDetails, OidcUser {
     private final String email;
     private final String passwordHash;
     private final boolean hasPassword;
+    private final long sessionVersion;
     private final OidcUser oidcUser;
 
     public FairShareUserDetails(User user) {
@@ -31,6 +33,7 @@ public class FairShareUserDetails implements UserDetails, OidcUser {
         this.email = user.getEmail();
         this.passwordHash = user.getPasswordHash();
         this.hasPassword = user.hasPassword();
+        this.sessionVersion = user.getSessionVersion();
         this.oidcUser = oidcUser;
     }
 
@@ -49,6 +52,10 @@ public class FairShareUserDetails implements UserDetails, OidcUser {
 
     public boolean isHasPassword() {
         return hasPassword;
+    }
+
+    public long getSessionVersion() {
+        return sessionVersion;
     }
 
     @Override
@@ -84,5 +91,24 @@ public class FairShareUserDetails implements UserDetails, OidcUser {
     @Override
     public Map<String, Object> getAttributes() {
         return oidcUser != null ? oidcUser.getAttributes() : Collections.emptyMap();
+    }
+
+    @Override
+    public boolean equals(Object obj) {
+        if (this == obj) {
+            return true;
+        }
+        if (!(obj instanceof FairShareUserDetails other)) {
+            return false;
+        }
+        if (id != null || other.id != null) {
+            return Objects.equals(id, other.id);
+        }
+        return Objects.equals(email, other.email);
+    }
+
+    @Override
+    public int hashCode() {
+        return id != null ? id.hashCode() : Objects.hashCode(email);
     }
 }

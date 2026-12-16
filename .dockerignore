@@ -9,3 +9,5 @@ data/
 *.trace.db
 .DS_Store
 .env
+
+data-backup-*

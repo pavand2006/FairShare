@@ -22,6 +22,9 @@ public class NoOpEmailService implements EmailService {
     }
 
     static String maskRecipient(String email) {
+        if (email == null) {
+            return "***";
+        }
         int atIdx = email.indexOf('@');
         if (atIdx < 0) {
             return "***";

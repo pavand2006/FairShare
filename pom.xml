@@ -86,6 +86,41 @@
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>
             </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <configuration>
+                    <excludedEnvironmentVariables>
+                        <excludedEnvironmentVariable>SPRING_PROFILES_ACTIVE</excludedEnvironmentVariable>
+                        <excludedEnvironmentVariable>SPRING_DATASOURCE_URL</excludedEnvironmentVariable>
+                        <excludedEnvironmentVariable>SPRING_DATASOURCE_USERNAME</excludedEnvironmentVariable>
+                        <excludedEnvironmentVariable>SPRING_DATASOURCE_PASSWORD</excludedEnvironmentVariable>
+                        <excludedEnvironmentVariable>SPRING_DATASOURCE_DRIVER_CLASS_NAME</excludedEnvironmentVariable>
+                        <excludedEnvironmentVariable>EMAIL_ENABLED</excludedEnvironmentVariable>
+                        <excludedEnvironmentVariable>BREVO_API_KEY</excludedEnvironmentVariable>
+                        <excludedEnvironmentVariable>EMAIL_FROM_ADDRESS</excludedEnvironmentVariable>
+                        <excludedEnvironmentVariable>EMAIL_FROM_NAME</excludedEnvironmentVariable>
+                        <excludedEnvironmentVariable>FAIRSHARE_EMAIL_ENABLED</excludedEnvironmentVariable>
+                        <excludedEnvironmentVariable>FAIRSHARE_EMAIL_BREVO_API_KEY</excludedEnvironmentVariable>
+                        <excludedEnvironmentVariable>FAIRSHARE_EMAIL_FROM_ADDRESS</excludedEnvironmentVariable>
+                        <excludedEnvironmentVariable>GOOGLE_CLIENT_ID</excludedEnvironmentVariable>
+                        <excludedEnvironmentVariable>GOOGLE_CLIENT_SECRET</excludedEnvironmentVariable>
+                        <excludedEnvironmentVariable>SPRING_SECURITY_OAUTH2_CLIENT_REGISTRATION_GOOGLE_CLIENT_ID</excludedEnvironmentVariable>
+                        <excludedEnvironmentVariable>SPRING_SECURITY_OAUTH2_CLIENT_REGISTRATION_GOOGLE_CLIENT_SECRET</excludedEnvironmentVariable>
+                        <excludedEnvironmentVariable>APP_BASE_URL</excludedEnvironmentVariable>
+                        <excludedEnvironmentVariable>REMEMBER_ME_KEY</excludedEnvironmentVariable>
+                    </excludedEnvironmentVariables>
+                    <environmentVariables>
+                        <SPRING_PROFILES_ACTIVE>dev</SPRING_PROFILES_ACTIVE>
+                        <SPRING_DATASOURCE_USERNAME>sa</SPRING_DATASOURCE_USERNAME>
+                        <SPRING_DATASOURCE_PASSWORD></SPRING_DATASOURCE_PASSWORD>
+                        <SPRING_DATASOURCE_DRIVER_CLASS_NAME>org.h2.Driver</SPRING_DATASOURCE_DRIVER_CLASS_NAME>
+                        <EMAIL_ENABLED>false</EMAIL_ENABLED>
+                        <APP_BASE_URL>http://localhost:8080</APP_BASE_URL>
+                        <REMEMBER_ME_KEY>test-only-fairshare-remember-me-key</REMEMBER_ME_KEY>
+                    </environmentVariables>
+                </configuration>
+            </plugin>
         </plugins>
     </build>
 </project>

@@ -31,7 +31,11 @@ import org.springframework.web.client.RestClient;
 
 @SpringBootTest
 @TestPropertySource(properties = {
-        "spring.datasource.url=jdbc:h2:mem:fairshare_email_test;DB_CLOSE_DELAY=-1"
+        "spring.datasource.url=jdbc:h2:mem:fairshare_email_test;DB_CLOSE_DELAY=-1",
+        "fairshare.email.enabled=false",
+        "EMAIL_ENABLED=false",
+        "BREVO_API_KEY=",
+        "EMAIL_FROM_ADDRESS="
 })
 class EmailServiceIntegrationTests {
 

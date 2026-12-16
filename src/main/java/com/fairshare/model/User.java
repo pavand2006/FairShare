@@ -26,6 +26,9 @@ public class User {
     @Column(name = "password_hash", nullable = true, length = 255)
     private String passwordHash;
 
+    @Column(name = "session_version", nullable = false, columnDefinition = "bigint default 0 not null")
+    private long sessionVersion = 0L;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -75,6 +78,14 @@ public class User {
 
     public boolean hasPassword() {
         return passwordHash != null && !passwordHash.isBlank();
+    }
+
+    public long getSessionVersion() {
+        return sessionVersion;
+    }
+
+    public void incrementSessionVersion() {
+        this.sessionVersion++;
     }
 
     public Instant getCreatedAt() {

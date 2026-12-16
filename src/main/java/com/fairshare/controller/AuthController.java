@@ -3,6 +3,7 @@ package com.fairshare.controller;
 import com.fairshare.dto.RegistrationRequest;
 import com.fairshare.security.FairShareOidcUserService;
 import com.fairshare.service.DuplicateEmailException;
+import com.fairshare.service.InvalidPasswordException;
 import com.fairshare.service.UserService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
@@ -69,6 +70,10 @@ public class AuthController {
             userService.register(registrationRequest);
         } catch (DuplicateEmailException ex) {
             bindingResult.rejectValue("email", "duplicate", ex.getMessage());
+            model.addAttribute("googleOAuthEnabled", isGoogleOAuthEnabled());
+            return "register";
+        } catch (InvalidPasswordException ex) {
+            bindingResult.rejectValue("password", "invalid", ex.getMessage());
             model.addAttribute("googleOAuthEnabled", isGoogleOAuthEnabled());
             return "register";
         }

@@ -305,3 +305,22 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     }
 });
+
+document.addEventListener("click", (event) => {
+    const toggleBtn = event.target.closest("[data-password-toggle]");
+    if (!toggleBtn) {
+        return;
+    }
+
+    const inputId = toggleBtn.getAttribute("data-password-toggle");
+    const input = inputId ? document.getElementById(inputId) : null;
+    if (!input) {
+        return;
+    }
+
+    const showing = input.type === "text";
+    input.type = showing ? "password" : "text";
+    toggleBtn.setAttribute("aria-pressed", showing ? "false" : "true");
+    toggleBtn.setAttribute("aria-label", showing ? "Show password" : "Hide password");
+    toggleBtn.textContent = showing ? "Show" : "Hide";
+});

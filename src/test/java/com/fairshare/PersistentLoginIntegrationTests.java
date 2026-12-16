@@ -27,7 +27,6 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.security.web.authentication.rememberme.CookieTheftException;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
@@ -144,9 +143,15 @@ class PersistentLoginIntegrationTests {
                 + ":" + URLEncoder.encode("tampered-invalid-token", StandardCharsets.UTF_8);
         String tamperedEncoded = Base64.getEncoder().encodeToString(tamperedRaw.getBytes(StandardCharsets.UTF_8));
 
-        assertThatThrownBy(() -> mockMvc.perform(get("/dashboard")
-                        .cookie(new Cookie("remember-me", tamperedEncoded))))
-                .isInstanceOf(CookieTheftException.class);
+        MvcResult theftResult = mockMvc.perform(get("/dashboard")
+                        .cookie(new Cookie("remember-me", tamperedEncoded)))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/login?rememberMeInvalid"))
+                .andReturn();
+
+        Cookie cleared = theftResult.getResponse().getCookie("remember-me");
+        assertThat(cleared).isNotNull();
+        assertThat(cleared.getMaxAge()).isZero();
 
         // Theft detection removes user's persistent tokens
         assertThat(persistentLoginRepository.count()).isZero();
@@ -175,9 +180,15 @@ class PersistentLoginIntegrationTests {
                 + ":" + URLEncoder.encode("wrong-token", StandardCharsets.UTF_8);
         String tamperedCookie = Base64.getEncoder().encodeToString(tamperedRaw.getBytes(StandardCharsets.UTF_8));
 
-        assertThatThrownBy(() -> mockMvc.perform(get("/dashboard")
-                        .cookie(new Cookie("remember-me", tamperedCookie))))
-                .isInstanceOf(CookieTheftException.class);
+        MvcResult theftResult = mockMvc.perform(get("/dashboard")
+                        .cookie(new Cookie("remember-me", tamperedCookie)))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/login?rememberMeInvalid"))
+                .andReturn();
+
+        Cookie cleared = theftResult.getResponse().getCookie("remember-me");
+        assertThat(cleared).isNotNull();
+        assertThat(cleared.getMaxAge()).isZero();
 
         assertThat(persistentLoginRepository.count()).isZero();
     }

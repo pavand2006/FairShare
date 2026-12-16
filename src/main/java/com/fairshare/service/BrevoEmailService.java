@@ -20,6 +20,8 @@ public class BrevoEmailService implements EmailService {
     private static final ParameterizedTypeReference<Map<String, Object>> MAP_TYPE =
             new ParameterizedTypeReference<>() {};
 
+    private static final int MAX_MESSAGE_ID_LENGTH = 128;
+
     private final EmailProperties properties;
     private final RestClient restClient;
 
@@ -48,7 +50,7 @@ public class BrevoEmailService implements EmailService {
                     .body(MAP_TYPE);
 
             String messageId = responseBody != null && responseBody.get("messageId") != null
-                    ? String.valueOf(responseBody.get("messageId"))
+                    ? sanitizeMessageId(String.valueOf(responseBody.get("messageId")))
                     : null;
             log.info("Transactional email accepted by provider for {} (messageId={})", maskedRecipient, messageId);
             return EmailSendResult.sent(messageId);
@@ -70,6 +72,23 @@ public class BrevoEmailService implements EmailService {
     @Override
     public boolean isEnabled() {
         return true;
+    }
+
+    static String sanitizeMessageId(String rawMessageId) {
+        if (rawMessageId == null) {
+            return null;
+        }
+        StringBuilder cleaned = new StringBuilder(Math.min(rawMessageId.length(), MAX_MESSAGE_ID_LENGTH));
+        for (int i = 0; i < rawMessageId.length() && cleaned.length() < MAX_MESSAGE_ID_LENGTH; i++) {
+            char ch = rawMessageId.charAt(i);
+            if ((ch >= 'a' && ch <= 'z')
+                    || (ch >= 'A' && ch <= 'Z')
+                    || (ch >= '0' && ch <= '9')
+                    || ch == '.' || ch == '_' || ch == '-' || ch == '@' || ch == '<' || ch == '>' || ch == '+') {
+                cleaned.append(ch);
+            }
+        }
+        return cleaned.isEmpty() ? null : cleaned.toString();
     }
 
     private Map<String, Object> buildPayload(EmailMessage message) {

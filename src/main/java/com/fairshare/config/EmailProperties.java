@@ -10,6 +10,7 @@ public class EmailProperties {
     private String fromAddress = "";
     private String fromName = "FairShare";
     private String brevoBaseUrl = "https://api.brevo.com";
+    private boolean requireHttpsBaseUrl = false;
     private int connectTimeoutMs = 5000;
     private int readTimeoutMs = 5000;
 
@@ -51,6 +52,14 @@ public class EmailProperties {
 
     public void setBrevoBaseUrl(String brevoBaseUrl) {
         this.brevoBaseUrl = brevoBaseUrl;
+    }
+
+    public boolean isRequireHttpsBaseUrl() {
+        return requireHttpsBaseUrl;
+    }
+
+    public void setRequireHttpsBaseUrl(boolean requireHttpsBaseUrl) {
+        this.requireHttpsBaseUrl = requireHttpsBaseUrl;
     }
 
     public int getConnectTimeoutMs() {

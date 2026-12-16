@@ -25,7 +25,11 @@ import org.springframework.test.web.servlet.MvcResult;
 
 @SpringBootTest
 @AutoConfigureMockMvc
-@TestPropertySource(properties = "spring.datasource.url=jdbc:h2:mem:fairshare_oauth_disabled_test;DB_CLOSE_DELAY=-1")
+@TestPropertySource(properties = {
+        "spring.datasource.url=jdbc:h2:mem:fairshare_oauth_disabled_test;DB_CLOSE_DELAY=-1",
+        "GOOGLE_CLIENT_ID=",
+        "GOOGLE_CLIENT_SECRET="
+})
 class GoogleOAuthDisabledIntegrationTests {
 
     @Autowired

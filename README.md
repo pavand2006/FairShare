@@ -29,9 +29,13 @@ Run tests:
 | `SPRING_DATASOURCE_PASSWORD` | PostgreSQL password | *(secret)* |
 | `SESSION_COOKIE_SECURE` | Enforce `Secure` flag on session and remember-me cookies | `true` |
 | `REMEMBER_ME_KEY` | Stable random secret for signing persistent remember-me cookies (required in `prod`) | *(secret)* |
+| `APP_BASE_URL` | Canonical trusted HTTPS origin used to build password reset links (required in `prod`; HTTPS enforced) | `https://your-fairshare-domain.example.com` |
+
+Optional password reset tuning variables (defaults shown): `PASSWORD_RESET_TOKEN_TTL_MINUTES=15`, `PASSWORD_RESET_IP_MAX_REQUESTS=10`, `PASSWORD_RESET_ACCOUNT_MAX_REQUESTS=5`, `PASSWORD_RESET_SUBMIT_IP_MAX_REQUESTS=10`, `PASSWORD_RESET_RATE_LIMIT_WINDOW_MINUTES=15`, `PASSWORD_RESET_CLEANUP_ENABLED=true`, `PASSWORD_RESET_CLEANUP_RETENTION_MINUTES=60`, `PASSWORD_RESET_CLEANUP_BATCH_SIZE=500`, `PASSWORD_RESET_CLEANUP_INTERVAL_MS=3600000`, `PASSWORD_RESET_CLEANUP_INITIAL_DELAY_MS=60000`.
 
 In `prod` mode:
-- Flyway runs migrations from `src/main/resources/db/migration` (`V1__init_schema.sql`, `V2__persistent_logins.sql`, `V3__group_management_v2.sql`).
+- Flyway runs migrations from `src/main/resources/db/migration` (`V1__init_schema.sql`, `V2__persistent_logins.sql`, `V3__group_management_v2.sql`, `V4__external_auth_identities.sql`, `V5__password_reset_tokens.sql`, `V6__user_session_version.sql`).
+- `fairshare.password-reset.require-https=true` and `fairshare.email.require-https-base-url=true` reject insecure `http://` overrides at startup.
 - Hibernate runs with `ddl-auto=validate` and `show-sql=false`.
 - H2 console is disabled, error stack traces/messages are suppressed, and session cookies enforce `HttpOnly`, `Secure`, and `SameSite=Lax`.
 - `server.forward-headers-strategy=native` restricts `X-Forwarded-*` trust to internal reverse-proxy IPs.
@@ -86,3 +90,16 @@ To enable email delivery via Brevo:
    - `EMAIL_FROM_NAME=FairShare` (optional; defaults to `FairShare`)
 3. If `EMAIL_ENABLED=true` and `BREVO_API_KEY` or `EMAIL_FROM_ADDRESS` is missing, the application fails fast at startup.
 4. When email is enabled, explicit password and Google sign-ins asynchronously send a security notification (`New sign-in to your FairShare account`); remember-me restorations, failed logins, account linking, polling, and logouts do not trigger notifications.
+
+## Security & Operational Notes (Password Recovery)
+
+Public password recovery routes (`/forgot-password`, `/forgot-password/sent`, `/reset-password`) enforce CSRF, `Cache-Control: no-store`, `Referrer-Policy: no-referrer`, bounded IP/account rate limiting, and PRG generic confirmations. Before deploying to production, note these requirements and remaining limitations:
+
+- **PostgreSQL verification required:** Flyway migrations (`V1`–`V6`), `ddl-auto=validate`, `SELECT ... FOR UPDATE` locking, JPQL updates/deletes, and bounded token cleanup have only been tested on H2 in-memory databases; verify against an actual PostgreSQL (Neon) instance before launch.
+- **Reverse-proxy IP handling on Render:** Production trusts `X-Forwarded-For`/`X-Forwarded-Proto` only from Tomcat's default internal proxy IPs (`server.forward-headers-strategy=native`). Confirm `request.getRemoteAddr()` and `request.isSecure()` behind Render's actual proxy chain (including whether CGNAT `100.64.0.0/10` appears); never widen `internal-proxies` to trust arbitrary addresses.
+- **Production logging:** Keep `INFO`/`WARN` logging in production; avoid `DEBUG`/`TRACE` on Spring Security and `RestClient` packages.
+- **Single-instance in-memory state:** Auth and password-reset rate limiters, `SessionRegistry`, and queued unsent emails live in memory and reset on Render sleep/restart. The limiters bound memory strictly at 10,000 keys per map and fail closed if all slots are actively blocked.
+- **Residual risks & trade-offs:**
+  - Account-enumeration timing differences from DB write paths remain (no artificial sleeps or dummy DB writes are used, avoiding HikariCP pool/thread exhaustion and Neon compute waste).
+  - Strict atomic remember-me token rotation protects against stolen-token racing, but two simultaneous requests carrying the exact same pre-rotation cookie (e.g., two browser tabs opening right after session expiry) can trigger `CookieTheftException` and revoke that user's persistent tokens.
+  - Distributed requests from many IPs can still consume Brevo free-tier daily email quotas (~300/day).

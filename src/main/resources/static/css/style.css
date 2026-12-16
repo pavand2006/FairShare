@@ -591,6 +591,45 @@ input:focus,
     margin-bottom: 1.1rem;
 }
 
+.auth-remember-forgot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.password-input-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.password-input-wrap input {
+    padding-right: 4.25rem;
+}
+
+.password-toggle-btn {
+    position: absolute;
+    right: 0.5rem;
+    min-height: 30px;
+    padding: 0.25rem 0.55rem;
+    border: 1px solid var(--border-soft);
+    border-radius: 6px;
+    background-color: var(--bg);
+    color: var(--forest);
+    font-family: inherit;
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color var(--transition), border-color var(--transition);
+}
+
+.password-toggle-btn:hover {
+    background-color: var(--mint);
+    border-color: var(--emerald);
+}
+
 /* ================================
    App Shell (Sidebar + Header)
    ================================ */

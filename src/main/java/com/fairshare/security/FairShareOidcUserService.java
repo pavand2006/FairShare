@@ -1,11 +1,13 @@
 package com.fairshare.security;
 
 import com.fairshare.model.User;
+import com.fairshare.repository.UserRepository;
 import com.fairshare.service.ExternalAuthService;
 import com.fairshare.service.ExternalAuthService.OAuthAccountLinkRequiredException;
 import com.fairshare.service.ExternalAuthService.OAuthIdentityConflictException;
 import com.fairshare.service.ExternalAuthService.UnverifiedOAuthEmailException;
 import jakarta.servlet.http.HttpSession;
+import java.util.Optional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.security.core.Authentication;
@@ -30,10 +32,14 @@ public class FairShareOidcUserService implements OAuth2UserService<OidcUserReque
     public static final String SESSION_GOOGLE_REMEMBER_ME = "FAIRSHARE_GOOGLE_REMEMBER_ME";
 
     private final ExternalAuthService externalAuthService;
+    private final UserRepository userRepository;
     private final OidcUserService delegate = new OidcUserService();
 
-    public FairShareOidcUserService(ExternalAuthService externalAuthService) {
+    public FairShareOidcUserService(
+            ExternalAuthService externalAuthService,
+            UserRepository userRepository) {
         this.externalAuthService = externalAuthService;
+        this.userRepository = userRepository;
     }
 
     @Override
@@ -65,6 +71,13 @@ public class FairShareOidcUserService implements OAuth2UserService<OidcUserReque
                         || !currentAuth.isAuthenticated()
                         || !(currentAuth.getPrincipal() instanceof FairShareUserDetails currentUser)
                         || !currentUser.getId().equals(linkUserId)) {
+                    throw new OAuth2AuthenticationException(new OAuth2Error(
+                            "link_session_invalid",
+                            "Your account linking session expired. Please log in and try again.",
+                            null));
+                }
+                Optional<Long> currentVersion = userRepository.findSessionVersionById(linkUserId);
+                if (currentVersion.isEmpty() || currentVersion.get() != currentUser.getSessionVersion()) {
                     throw new OAuth2AuthenticationException(new OAuth2Error(
                             "link_session_invalid",
                             "Your account linking session expired. Please log in and try again.",
