@@ -11,8 +11,9 @@ import com.fairshare.service.BalanceService;
 import com.fairshare.service.DebtSimplificationService;
 import com.fairshare.service.ExpenseService;
 import com.fairshare.service.GroupService;
-import com.fairshare.service.SettlementService;
+import com.fairshare.service.InvalidGroupOperationException;
 import com.fairshare.service.InvalidInviteCodeException;
+import com.fairshare.service.SettlementService;
 import jakarta.validation.Valid;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
@@ -23,6 +24,7 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 @Controller
@@ -132,6 +134,52 @@ public class GroupController {
         model.addAttribute("settlements", settlementService.getGroupSettlements(id, userDetails.getId()));
         model.addAttribute("currentUserId", userDetails.getId());
         return "groups/detail";
+    }
+
+    @PostMapping("/{id}/delete")
+    public String deleteGroup(
+            @PathVariable Long id,
+            @RequestParam(defaultValue = "") String confirmName,
+            @AuthenticationPrincipal FairShareUserDetails userDetails,
+            RedirectAttributes redirectAttributes) {
+        try {
+            groupService.deleteGroup(id, userDetails.getId(), confirmName);
+            redirectAttributes.addFlashAttribute("successMessage", "Group deleted. Historical records remain archived.");
+            return "redirect:/groups";
+        } catch (InvalidGroupOperationException ex) {
+            redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
+            return "redirect:/groups/" + id;
+        }
+    }
+
+    @PostMapping("/{id}/leave")
+    public String leaveGroup(
+            @PathVariable Long id,
+            @AuthenticationPrincipal FairShareUserDetails userDetails,
+            RedirectAttributes redirectAttributes) {
+        try {
+            groupService.leaveGroup(id, userDetails.getId());
+            redirectAttributes.addFlashAttribute("successMessage", "You have left the group.");
+            return "redirect:/groups";
+        } catch (InvalidGroupOperationException ex) {
+            redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
+            return "redirect:/groups/" + id;
+        }
+    }
+
+    @PostMapping("/{id}/transfer-ownership")
+    public String transferOwnership(
+            @PathVariable Long id,
+            @RequestParam Long newOwnerUserId,
+            @AuthenticationPrincipal FairShareUserDetails userDetails,
+            RedirectAttributes redirectAttributes) {
+        try {
+            groupService.transferOwnership(id, userDetails.getId(), newOwnerUserId);
+            redirectAttributes.addFlashAttribute("successMessage", "Group ownership transferred.");
+        } catch (InvalidGroupOperationException ex) {
+            redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
+        }
+        return "redirect:/groups/" + id;
     }
 
     private void addUserHeaderModel(FairShareUserDetails userDetails, Model model) {

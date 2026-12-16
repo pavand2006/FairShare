@@ -7,6 +7,7 @@ import com.fairshare.model.PaymentMethod;
 import com.fairshare.security.FairShareUserDetails;
 import com.fairshare.service.DebtSimplificationService;
 import com.fairshare.service.GroupService;
+import com.fairshare.service.InvalidGroupOperationException;
 import com.fairshare.service.InvalidSettlementException;
 import com.fairshare.service.SettlementService;
 import jakarta.validation.Valid;
@@ -130,8 +131,12 @@ public class SettlementController {
             @AuthenticationPrincipal FairShareUserDetails userDetails,
             RedirectAttributes redirectAttributes) {
 
-        settlementService.undoSettlement(groupId, settlementId, userDetails.getId());
-        redirectAttributes.addFlashAttribute("successMessage", "Recorded payment undone and balances recalculated.");
+        try {
+            settlementService.undoSettlement(groupId, settlementId, userDetails.getId());
+            redirectAttributes.addFlashAttribute("successMessage", "Recorded payment undone and balances recalculated.");
+        } catch (InvalidGroupOperationException ex) {
+            redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
+        }
         return "redirect:/groups/" + groupId;
     }
 

@@ -10,6 +10,7 @@ import com.fairshare.security.FairShareUserDetails;
 import com.fairshare.service.ExpenseService;
 import com.fairshare.service.GroupService;
 import com.fairshare.service.InvalidExpenseException;
+import com.fairshare.service.InvalidGroupOperationException;
 import jakarta.validation.Valid;
 import java.time.LocalDate;
 import java.util.List;
@@ -130,6 +131,9 @@ public class ExpenseController {
             bindingResult.rejectValue(ex.getField(), "invalid", ex.getMessage());
             populateExpenseFormModel(userDetails, model, detail, expenseRequest, true, expenseId);
             return "expenses/form";
+        } catch (InvalidGroupOperationException ex) {
+            redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
+            return "redirect:/groups/" + groupId;
         }
 
         redirectAttributes.addFlashAttribute("successMessage", "Expense updated.");
@@ -143,8 +147,12 @@ public class ExpenseController {
             @AuthenticationPrincipal FairShareUserDetails userDetails,
             RedirectAttributes redirectAttributes) {
 
-        expenseService.deleteExpense(groupId, expenseId, userDetails.getId());
-        redirectAttributes.addFlashAttribute("successMessage", "Expense deleted.");
+        try {
+            expenseService.deleteExpense(groupId, expenseId, userDetails.getId());
+            redirectAttributes.addFlashAttribute("successMessage", "Expense deleted.");
+        } catch (InvalidGroupOperationException ex) {
+            redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
+        }
         return "redirect:/groups/" + groupId;
     }
 

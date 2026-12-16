@@ -7,6 +7,7 @@ import com.fairshare.model.Expense;
 import com.fairshare.model.ExpenseSplit;
 import com.fairshare.model.GroupMember;
 import com.fairshare.model.GroupRole;
+import com.fairshare.model.MembershipStatus;
 import com.fairshare.model.SplitMethod;
 import com.fairshare.model.User;
 import com.fairshare.repository.ExpenseGroupRepository;
@@ -38,18 +39,21 @@ public class ExpenseService {
     private final ExpenseGroupRepository expenseGroupRepository;
     private final GroupMemberRepository groupMemberRepository;
     private final UserRepository userRepository;
+    private final BalanceService balanceService;
 
     public ExpenseService(
             ExpenseRepository expenseRepository,
             ExpenseSplitRepository expenseSplitRepository,
             ExpenseGroupRepository expenseGroupRepository,
             GroupMemberRepository groupMemberRepository,
-            UserRepository userRepository) {
+            UserRepository userRepository,
+            BalanceService balanceService) {
         this.expenseRepository = expenseRepository;
         this.expenseSplitRepository = expenseSplitRepository;
         this.expenseGroupRepository = expenseGroupRepository;
         this.groupMemberRepository = groupMemberRepository;
         this.userRepository = userRepository;
+        this.balanceService = balanceService;
     }
 
     @Transactional
@@ -175,6 +179,8 @@ public class ExpenseService {
         expenseSplitRepository.deleteByExpenseId(expenseId);
         expenseSplitRepository.flush();
         saveSplits(expenseId, validated.sharesByUserId());
+        expenseSplitRepository.flush();
+        balanceService.assertNoInactiveMemberBalances(groupId);
 
         return saved;
     }
@@ -187,6 +193,8 @@ public class ExpenseService {
 
         expenseSplitRepository.deleteByExpenseId(expenseId);
         expenseRepository.delete(expense);
+        expenseRepository.flush();
+        balanceService.assertNoInactiveMemberBalances(groupId);
     }
 
     /**
@@ -223,17 +231,17 @@ public class ExpenseService {
     }
 
     private GroupMember requireGroupMembership(Long groupId, Long userId) {
-        if (!expenseGroupRepository.existsById(groupId)) {
+        if (!expenseGroupRepository.existsByIdAndDeletedFalse(groupId)) {
             throw new GroupNotFoundException("Group not found.");
         }
-        return groupMemberRepository.findByGroupIdAndUserId(groupId, userId)
+        return groupMemberRepository.findByGroupIdAndUserIdAndStatus(groupId, userId, MembershipStatus.ACTIVE)
                 .orElseThrow(() -> new GroupAccessDeniedException("You are not a member of this group."));
     }
 
     private GroupMember lockGroupAndRequireMembership(Long groupId, Long userId) {
-        expenseGroupRepository.findByIdForUpdate(groupId)
+        expenseGroupRepository.findActiveByIdForUpdate(groupId)
                 .orElseThrow(() -> new GroupNotFoundException("Group not found."));
-        return groupMemberRepository.findByGroupIdAndUserId(groupId, userId)
+        return groupMemberRepository.findByGroupIdAndUserIdAndStatus(groupId, userId, MembershipStatus.ACTIVE)
                 .orElseThrow(() -> new GroupAccessDeniedException("You are not a member of this group."));
     }
 
@@ -259,7 +267,8 @@ public class ExpenseService {
         }
         BigDecimal normalizedAmount = request.getAmount().setScale(2, RoundingMode.UNNECESSARY);
 
-        Set<Long> memberIds = groupMemberRepository.findByGroupIdOrderByJoinedAtAsc(groupId).stream()
+        Set<Long> memberIds = groupMemberRepository
+                .findByGroupIdAndStatusOrderByJoinedAtAsc(groupId, MembershipStatus.ACTIVE).stream()
                 .map(GroupMember::getUserId)
                 .collect(Collectors.toSet());
 

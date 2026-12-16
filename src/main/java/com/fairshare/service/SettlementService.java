@@ -4,6 +4,7 @@ import com.fairshare.dto.SettlementRequest;
 import com.fairshare.dto.SettlementSuggestion;
 import com.fairshare.dto.SettlementView;
 import com.fairshare.model.GroupMember;
+import com.fairshare.model.MembershipStatus;
 import com.fairshare.model.Settlement;
 import com.fairshare.model.User;
 import com.fairshare.repository.ExpenseGroupRepository;
@@ -30,26 +31,29 @@ public class SettlementService {
     private final GroupMemberRepository groupMemberRepository;
     private final UserRepository userRepository;
     private final DebtSimplificationService debtSimplificationService;
+    private final BalanceService balanceService;
 
     public SettlementService(
             SettlementRepository settlementRepository,
             ExpenseGroupRepository expenseGroupRepository,
             GroupMemberRepository groupMemberRepository,
             UserRepository userRepository,
-            DebtSimplificationService debtSimplificationService) {
+            DebtSimplificationService debtSimplificationService,
+            BalanceService balanceService) {
         this.settlementRepository = settlementRepository;
         this.expenseGroupRepository = expenseGroupRepository;
         this.groupMemberRepository = groupMemberRepository;
         this.userRepository = userRepository;
         this.debtSimplificationService = debtSimplificationService;
+        this.balanceService = balanceService;
     }
 
     @Transactional
     public Settlement recordSettlement(Long groupId, Long authenticatedUserId, SettlementRequest request) {
-        expenseGroupRepository.findByIdForUpdate(groupId)
+        expenseGroupRepository.findActiveByIdForUpdate(groupId)
                 .orElseThrow(() -> new GroupNotFoundException("Group not found."));
 
-        if (!groupMemberRepository.existsByGroupIdAndUserId(groupId, authenticatedUserId)) {
+        if (!groupMemberRepository.existsByGroupIdAndUserIdAndStatus(groupId, authenticatedUserId, MembershipStatus.ACTIVE)) {
             throw new GroupAccessDeniedException("You are not a member of this group.");
         }
 
@@ -61,8 +65,8 @@ public class SettlementService {
         }
 
         Long toUserId = request.getToUserId();
-        if (toUserId == null || !groupMemberRepository.existsByGroupIdAndUserId(groupId, toUserId)) {
-            throw new InvalidSettlementException("toUserId", "Recipient must be a member of this group.");
+        if (toUserId == null || !groupMemberRepository.existsByGroupIdAndUserIdAndStatus(groupId, toUserId, MembershipStatus.ACTIVE)) {
+            throw new InvalidSettlementException("toUserId", "Recipient must be an active member of this group.");
         }
         if (authenticatedUserId.equals(toUserId)) {
             throw new InvalidSettlementException("toUserId", "Sender and recipient must be different members.");
@@ -122,10 +126,10 @@ public class SettlementService {
 
     @Transactional
     public void undoSettlement(Long groupId, Long settlementId, Long authenticatedUserId) {
-        expenseGroupRepository.findByIdForUpdate(groupId)
+        expenseGroupRepository.findActiveByIdForUpdate(groupId)
                 .orElseThrow(() -> new GroupNotFoundException("Group not found."));
 
-        if (!groupMemberRepository.existsByGroupIdAndUserId(groupId, authenticatedUserId)) {
+        if (!groupMemberRepository.existsByGroupIdAndUserIdAndStatus(groupId, authenticatedUserId, MembershipStatus.ACTIVE)) {
             throw new GroupAccessDeniedException("You are not a member of this group.");
         }
 
@@ -137,14 +141,16 @@ public class SettlementService {
         }
 
         settlementRepository.delete(settlement);
+        settlementRepository.flush();
+        balanceService.assertNoInactiveMemberBalances(groupId);
     }
 
     @Transactional(readOnly = true)
     public List<SettlementView> getGroupSettlements(Long groupId, Long authenticatedUserId) {
-        if (!expenseGroupRepository.existsById(groupId)) {
+        if (!expenseGroupRepository.existsByIdAndDeletedFalse(groupId)) {
             throw new GroupNotFoundException("Group not found.");
         }
-        if (!groupMemberRepository.existsByGroupIdAndUserId(groupId, authenticatedUserId)) {
+        if (!groupMemberRepository.existsByGroupIdAndUserIdAndStatus(groupId, authenticatedUserId, MembershipStatus.ACTIVE)) {
             throw new GroupAccessDeniedException("You are not a member of this group.");
         }
 

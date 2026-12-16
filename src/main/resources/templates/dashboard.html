@@ -17,6 +17,8 @@
             <div th:replace="~{fragments/layout :: header('Overview', ${userName}, ${userInitial})}"></div>
 
             <main class="dashboard-content">
+                <div id="live-sync-status" class="alert alert-error" hidden></div>
+
                 <section class="action-bar" aria-label="Quick actions">
                     <div class="action-bar-copy">
                         <h2 class="section-heading">Financial Snapshot</h2>
@@ -34,6 +36,10 @@
                     </div>
                 </section>
 
+                <div id="live-sync-container"
+                     th:fragment="dashboardLive"
+                     th:attr="data-live-url=@{/dashboard/live}"
+                     data-live-interval="15000">
                 <section class="summary-grid" aria-label="Balance summary">
                     <article class="stat-card stat-card-featured">
                         <div class="stat-top">
@@ -160,6 +166,7 @@
                         </div>
                     </article>
                 </section>
+                </div>
             </main>
         </div>
     </div>

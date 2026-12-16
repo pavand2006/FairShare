@@ -17,6 +17,10 @@
             <div th:replace="~{fragments/layout :: header('Groups', ${userName}, ${userInitial})}"></div>
 
             <main class="dashboard-content">
+                <div id="live-sync-status" class="alert alert-error" hidden></div>
+                <div class="alert alert-success" th:if="${successMessage}" th:text="${successMessage}"></div>
+                <div class="alert alert-error" th:if="${errorMessage}" th:text="${errorMessage}"></div>
+
                 <section class="action-bar" aria-label="Group actions">
                     <div class="action-bar-copy">
                         <h2 class="section-heading">Your Expense Groups</h2>
@@ -28,6 +32,10 @@
                     </div>
                 </section>
 
+                <div id="live-sync-container"
+                     th:fragment="groupsListLive"
+                     th:attr="data-live-url=@{/groups/live}"
+                     data-live-interval="15000">
                 <article class="panel" th:if="${#lists.isEmpty(groups)}">
                     <div class="empty-state">
                         <div class="empty-icon" aria-hidden="true">&#9671;</div>
@@ -58,6 +66,7 @@
                         </div>
                     </a>
                 </section>
+                </div>
             </main>
         </div>
     </div>

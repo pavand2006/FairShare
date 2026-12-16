@@ -17,7 +17,9 @@
             <div th:replace="~{fragments/layout :: header(${detail.group.name}, ${userName}, ${userInitial})}"></div>
 
             <main class="dashboard-content">
+                <div id="live-sync-status" class="alert alert-error" hidden></div>
                 <div class="alert alert-success" th:if="${successMessage}" th:text="${successMessage}"></div>
+                <div class="alert alert-error" th:if="${errorMessage}" th:text="${errorMessage}"></div>
 
                 <section class="action-bar" aria-label="Group overview">
                     <div class="action-bar-copy">
@@ -38,6 +40,10 @@
                     </div>
                 </section>
 
+                <div id="live-sync-container"
+                     th:fragment="groupDetailLive"
+                     th:attr="data-live-url=@{/groups/{id}/live(id=${detail.group.id})}"
+                     data-live-interval="5000">
                 <section class="panels-grid">
                     <article class="panel">
                         <div class="panel-header">
@@ -226,6 +232,61 @@
                                 </span>
                             </div>
                         </article>
+                    </div>
+                </section>
+                </div>
+
+                <section class="panel" aria-label="Group management">
+                    <div class="panel-header">
+                        <h2>Group Settings</h2>
+                        <span class="pill-muted" th:text="${detail.currentUserRole}">OWNER</span>
+                    </div>
+
+                    <div class="settings-grid" th:if="${detail.currentUserRole.name() == 'OWNER'}">
+                        <div class="settings-block" th:if="${#lists.size(detail.members) > 1}">
+                            <h3>Transfer Ownership</h3>
+                            <p class="section-subcopy mb-1">Assign another active member as owner before leaving this group.</p>
+                            <form th:action="@{/groups/{id}/transfer-ownership(id=${detail.group.id})}"
+                                  method="post"
+                                  class="settings-form"
+                                  data-confirm="Transfer group ownership to this member?">
+                                <select name="newOwnerUserId" class="form-select" required aria-label="Select new owner">
+                                    <option th:each="m : ${detail.members}"
+                                            th:if="${m.userId != currentUserId}"
+                                            th:value="${m.userId}"
+                                            th:text="${m.name} + ' (' + ${m.email} + ')'">Member</option>
+                                </select>
+                                <button type="submit" class="btn btn-secondary">Transfer Ownership</button>
+                            </form>
+                        </div>
+
+                        <div class="settings-block settings-danger">
+                            <h3>Delete Group</h3>
+                            <p class="section-subcopy mb-1">
+                                Groups can only be deleted when all member balances are ₹0.00. Type <strong th:text="${detail.group.name}">Group Name</strong> to confirm.
+                            </p>
+                            <form th:action="@{/groups/{id}/delete(id=${detail.group.id})}"
+                                  method="post"
+                                  class="settings-form"
+                                  data-confirm="Delete this group? Historical financial records will be preserved.">
+                                <input type="text"
+                                       name="confirmName"
+                                       placeholder="Type exact group name"
+                                       aria-label="Confirm group name"
+                                       required>
+                                <button type="submit" class="btn btn-danger">Delete Group</button>
+                            </form>
+                        </div>
+                    </div>
+
+                    <div class="settings-block" th:if="${detail.currentUserRole.name() != 'OWNER'}">
+                        <h3>Leave Group</h3>
+                        <p class="section-subcopy mb-1">You can leave this group once your net balance is ₹0.00. Historical records remain intact.</p>
+                        <form th:action="@{/groups/{id}/leave(id=${detail.group.id})}"
+                              method="post"
+                              data-confirm="Leave this group? You can rejoin later using the invitation code.">
+                            <button type="submit" class="btn btn-danger">Leave Group</button>
+                        </form>
                     </div>
                 </section>
             </main>

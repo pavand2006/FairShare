@@ -4,6 +4,7 @@ import com.fairshare.dto.RecentActivityItem;
 import com.fairshare.model.Expense;
 import com.fairshare.model.ExpenseGroup;
 import com.fairshare.model.GroupMember;
+import com.fairshare.model.MembershipStatus;
 import com.fairshare.model.Settlement;
 import com.fairshare.model.User;
 import com.fairshare.repository.ExpenseGroupRepository;
@@ -48,12 +49,18 @@ public class ActivityService {
 
     @Transactional(readOnly = true)
     public List<RecentActivityItem> getRecentActivityForUser(Long userId) {
-        List<Long> groupIds = groupMemberRepository.findByUserId(userId).stream()
+        List<Long> candidateGroupIds = groupMemberRepository.findByUserIdAndStatus(userId, MembershipStatus.ACTIVE).stream()
                 .map(GroupMember::getGroupId)
                 .toList();
-        if (groupIds.isEmpty()) {
+        if (candidateGroupIds.isEmpty()) {
             return List.of();
         }
+
+        List<ExpenseGroup> activeGroups = expenseGroupRepository.findByIdInAndDeletedFalse(candidateGroupIds);
+        if (activeGroups.isEmpty()) {
+            return List.of();
+        }
+        List<Long> groupIds = activeGroups.stream().map(ExpenseGroup::getId).toList();
 
         List<Expense> expenses = expenseRepository.findTop10ByGroupIdInOrderByExpenseDateDescCreatedAtDesc(groupIds);
         List<Settlement> settlements = settlementRepository.findTop10ByGroupIdInOrderByPaymentDateDescCreatedAtDesc(groupIds);
@@ -62,7 +69,7 @@ public class ActivityService {
             return List.of();
         }
 
-        Map<Long, String> groupNameById = expenseGroupRepository.findAllById(groupIds).stream()
+        Map<Long, String> groupNameById = activeGroups.stream()
                 .collect(Collectors.toMap(ExpenseGroup::getId, ExpenseGroup::getName));
 
         Set<Long> userIds = new HashSet<>();

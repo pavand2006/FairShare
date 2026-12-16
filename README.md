@@ -31,10 +31,11 @@ Run tests:
 | `REMEMBER_ME_KEY` | Stable random secret for signing persistent remember-me cookies (required in `prod`) | *(secret)* |
 
 In `prod` mode:
-- Flyway runs migrations from `src/main/resources/db/migration` (`V1__init_schema.sql`, `V2__persistent_logins.sql`).
+- Flyway runs migrations from `src/main/resources/db/migration` (`V1__init_schema.sql`, `V2__persistent_logins.sql`, `V3__group_management_v2.sql`).
 - Hibernate runs with `ddl-auto=validate` and `show-sql=false`.
 - H2 console is disabled, error stack traces/messages are suppressed, and session cookies enforce `HttpOnly`, `Secure`, and `SameSite=Lax`.
 - `server.forward-headers-strategy=native` restricts `X-Forwarded-*` trust to internal reverse-proxy IPs.
+- Automatic live updates: authenticated read-only ETag/304 polling (`GET /groups/{id}/live` every 5s, `GET /dashboard/live` & `GET /groups/live` every 15s) pauses when the tab is hidden, refreshes on tab focus, and backs off exponentially on errors.
 - Health check endpoint: `GET /health`.
 
 ## Deploying on Render + Neon PostgreSQL
@@ -60,3 +61,14 @@ docker run -d --name fairshare \
   --env-file .env \
   fairshare:latest
 ```
+
+## Optional Google OAuth 2.0 / OpenID Connect Setup
+
+Google Sign-In is enabled automatically when both `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` are set. When omitted, FairShare runs with email/password authentication only.
+
+1. In [Google Cloud Console](https://console.cloud.google.com/), select or create a project and configure the **OAuth consent screen** (External, scopes: `openid`, `email`, `profile`).
+2. Under **Credentials -> Create Credentials -> OAuth client ID** (Application type: **Web application**), add Authorized redirect URIs:
+   - Local development: `http://localhost:8080/login/oauth2/code/google`
+   - Production (Render): `https://<your-render-domain>/login/oauth2/code/google`
+3. Set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in your environment (or Render dashboard).
+4. Existing password users are never auto-linked by email; they can log in with their password and link Google from **Settings** after confirming their current password.

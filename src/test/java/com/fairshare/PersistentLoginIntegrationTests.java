@@ -15,6 +15,7 @@ import com.fairshare.model.User;
 import com.fairshare.repository.PersistentLoginRepository;
 import com.fairshare.repository.UserRepository;
 import jakarta.servlet.http.Cookie;
+import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
@@ -139,7 +140,8 @@ class PersistentLoginIntegrationTests {
                 .andReturn();
 
         PersistentLogin stored = persistentLoginRepository.findAll().get(0);
-        String tamperedRaw = stored.getSeries() + ":tampered-invalid-token";
+        String tamperedRaw = URLEncoder.encode(stored.getSeries(), StandardCharsets.UTF_8)
+                + ":" + URLEncoder.encode("tampered-invalid-token", StandardCharsets.UTF_8);
         String tamperedEncoded = Base64.getEncoder().encodeToString(tamperedRaw.getBytes(StandardCharsets.UTF_8));
 
         assertThatThrownBy(() -> mockMvc.perform(get("/dashboard")
@@ -147,6 +149,36 @@ class PersistentLoginIntegrationTests {
                 .isInstanceOf(CookieTheftException.class);
 
         // Theft detection removes user's persistent tokens
+        assertThat(persistentLoginRepository.count()).isZero();
+    }
+
+    @Test
+    void rememberMeHandlesAndDetectsTamperingForSeriesWithBase64SpecialCharacters() throws Exception {
+        String specialSeries = "series+with/special==";
+        String validToken = "token+with/special==";
+        persistentLoginRepository.save(new PersistentLogin(
+                specialSeries,
+                "alice@example.com",
+                validToken,
+                Instant.now()));
+
+        String validRaw = URLEncoder.encode(specialSeries, StandardCharsets.UTF_8)
+                + ":" + URLEncoder.encode(validToken, StandardCharsets.UTF_8);
+        String validCookie = Base64.getEncoder().encodeToString(validRaw.getBytes(StandardCharsets.UTF_8));
+
+        mockMvc.perform(get("/dashboard")
+                        .cookie(new Cookie("remember-me", validCookie)))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Alice")));
+
+        String tamperedRaw = URLEncoder.encode(specialSeries, StandardCharsets.UTF_8)
+                + ":" + URLEncoder.encode("wrong-token", StandardCharsets.UTF_8);
+        String tamperedCookie = Base64.getEncoder().encodeToString(tamperedRaw.getBytes(StandardCharsets.UTF_8));
+
+        assertThatThrownBy(() -> mockMvc.perform(get("/dashboard")
+                        .cookie(new Cookie("remember-me", tamperedCookie))))
+                .isInstanceOf(CookieTheftException.class);
+
         assertThat(persistentLoginRepository.count()).isZero();
     }
 

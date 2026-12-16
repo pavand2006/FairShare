@@ -4,8 +4,10 @@ import com.fairshare.dto.DashboardBalanceSummary;
 import com.fairshare.dto.GroupBalanceSummary;
 import com.fairshare.dto.MemberBalanceView;
 import com.fairshare.model.Expense;
+import com.fairshare.model.ExpenseGroup;
 import com.fairshare.model.ExpenseSplit;
 import com.fairshare.model.GroupMember;
+import com.fairshare.model.MembershipStatus;
 import com.fairshare.model.Settlement;
 import com.fairshare.model.User;
 import com.fairshare.repository.ExpenseGroupRepository;
@@ -20,6 +22,7 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
@@ -54,13 +57,83 @@ public class BalanceService {
 
     @Transactional(readOnly = true)
     public GroupBalanceSummary calculateGroupBalances(Long groupId, Long currentUserId) {
-        if (!expenseGroupRepository.existsById(groupId)) {
+        if (!expenseGroupRepository.existsByIdAndDeletedFalse(groupId)) {
             throw new GroupNotFoundException("Group not found.");
         }
-        if (!groupMemberRepository.existsByGroupIdAndUserId(groupId, currentUserId)) {
+        if (!groupMemberRepository.existsByGroupIdAndUserIdAndStatus(groupId, currentUserId, MembershipStatus.ACTIVE)) {
             throw new GroupAccessDeniedException("You are not a member of this group.");
         }
 
+        List<MemberBalanceView> memberBalances = computeAllMemberBalances(groupId);
+        BigDecimal currentUserNet = memberBalances.stream()
+                .filter(b -> b.userId().equals(currentUserId))
+                .map(MemberBalanceView::netBalance)
+                .findFirst()
+                .orElse(ZERO);
+
+        return new GroupBalanceSummary(groupId, memberBalances, currentUserNet);
+    }
+
+    @Transactional(readOnly = true)
+    public DashboardBalanceSummary calculateDashboardBalances(Long userId) {
+        List<GroupMember> activeMemberships = groupMemberRepository.findByUserIdAndStatus(userId, MembershipStatus.ACTIVE);
+        if (activeMemberships.isEmpty()) {
+            return new DashboardBalanceSummary(ZERO, ZERO, ZERO, Map.of());
+        }
+
+        List<Long> candidateGroupIds = activeMemberships.stream().map(GroupMember::getGroupId).toList();
+        Set<Long> activeGroupIds = expenseGroupRepository.findByIdInAndDeletedFalse(candidateGroupIds).stream()
+                .map(ExpenseGroup::getId)
+                .collect(Collectors.toSet());
+
+        BigDecimal amountReceivable = ZERO;
+        BigDecimal amountOwed = ZERO;
+        Map<Long, BigDecimal> netBalanceByGroupId = new LinkedHashMap<>();
+
+        for (GroupMember membership : activeMemberships) {
+            Long groupId = membership.getGroupId();
+            if (!activeGroupIds.contains(groupId)) {
+                continue;
+            }
+            GroupBalanceSummary groupSummary = calculateGroupBalances(groupId, userId);
+            BigDecimal net = groupSummary.currentUserNetBalance();
+            netBalanceByGroupId.put(groupId, net);
+
+            if (net.compareTo(BigDecimal.ZERO) > 0) {
+                amountReceivable = amountReceivable.add(net);
+            } else if (net.compareTo(BigDecimal.ZERO) < 0) {
+                amountOwed = amountOwed.add(net.abs());
+            }
+        }
+
+        BigDecimal totalBalance = amountReceivable.subtract(amountOwed).setScale(2, RoundingMode.UNNECESSARY);
+        return new DashboardBalanceSummary(
+                totalBalance,
+                amountOwed.setScale(2, RoundingMode.UNNECESSARY),
+                amountReceivable.setScale(2, RoundingMode.UNNECESSARY),
+                netBalanceByGroupId
+        );
+    }
+
+    @Transactional(readOnly = true)
+    public void assertNoInactiveMemberBalances(Long groupId) {
+        List<GroupMember> members = groupMemberRepository.findByGroupIdOrderByJoinedAtAsc(groupId);
+        List<MemberBalanceView> balances = computeAllMemberBalances(groupId);
+        Map<Long, BigDecimal> netByUser = balances.stream()
+                .collect(Collectors.toMap(MemberBalanceView::userId, MemberBalanceView::netBalance));
+
+        for (GroupMember member : members) {
+            if (member.getStatus() == MembershipStatus.INACTIVE) {
+                BigDecimal net = netByUser.getOrDefault(member.getUserId(), ZERO);
+                if (net.compareTo(BigDecimal.ZERO) != 0) {
+                    throw new InvalidGroupOperationException(
+                            "This change cannot be completed because it would leave an inactive member with an unsettled balance.");
+                }
+            }
+        }
+    }
+
+    private List<MemberBalanceView> computeAllMemberBalances(Long groupId) {
         List<GroupMember> members = groupMemberRepository.findByGroupIdOrderByJoinedAtAsc(groupId);
         List<Long> memberUserIds = members.stream().map(GroupMember::getUserId).toList();
         Map<Long, User> usersById = userRepository.findAllById(memberUserIds).stream()
@@ -90,7 +163,7 @@ public class BalanceService {
             receivedByUser.merge(settlement.getToUserId(), settlement.getAmount(), BigDecimal::add);
         }
 
-        List<MemberBalanceView> memberBalances = members.stream()
+        return members.stream()
                 .map(member -> {
                     Long uid = member.getUserId();
                     BigDecimal totalPaid = paidByUser.getOrDefault(uid, ZERO).setScale(2, RoundingMode.UNNECESSARY);
@@ -110,42 +183,5 @@ public class BalanceService {
                     return new MemberBalanceView(uid, name, email, member.getRole(), totalPaid, totalShare, netBalance);
                 })
                 .toList();
-
-        BigDecimal currentUserNet = memberBalances.stream()
-                .filter(b -> b.userId().equals(currentUserId))
-                .map(MemberBalanceView::netBalance)
-                .findFirst()
-                .orElse(ZERO);
-
-        return new GroupBalanceSummary(groupId, memberBalances, currentUserNet);
-    }
-
-    @Transactional(readOnly = true)
-    public DashboardBalanceSummary calculateDashboardBalances(Long userId) {
-        List<GroupMember> memberships = groupMemberRepository.findByUserId(userId);
-        BigDecimal amountReceivable = ZERO;
-        BigDecimal amountOwed = ZERO;
-        Map<Long, BigDecimal> netBalanceByGroupId = new LinkedHashMap<>();
-
-        for (GroupMember membership : memberships) {
-            Long groupId = membership.getGroupId();
-            GroupBalanceSummary groupSummary = calculateGroupBalances(groupId, userId);
-            BigDecimal net = groupSummary.currentUserNetBalance();
-            netBalanceByGroupId.put(groupId, net);
-
-            if (net.compareTo(BigDecimal.ZERO) > 0) {
-                amountReceivable = amountReceivable.add(net);
-            } else if (net.compareTo(BigDecimal.ZERO) < 0) {
-                amountOwed = amountOwed.add(net.abs());
-            }
-        }
-
-        BigDecimal totalBalance = amountReceivable.subtract(amountOwed).setScale(2, RoundingMode.UNNECESSARY);
-        return new DashboardBalanceSummary(
-                totalBalance,
-                amountOwed.setScale(2, RoundingMode.UNNECESSARY),
-                amountReceivable.setScale(2, RoundingMode.UNNECESSARY),
-                netBalanceByGroupId
-        );
     }
 }

@@ -44,43 +44,41 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 });
 
-document.addEventListener("DOMContentLoaded", () => {
-    const copyBtn = document.getElementById("copy-invite-btn");
+document.addEventListener("click", async (event) => {
+    const copyBtn = event.target.closest("#copy-invite-btn");
     if (!copyBtn) {
         return;
     }
 
-    copyBtn.addEventListener("click", async () => {
-        const targetId = copyBtn.getAttribute("data-copy-target");
-        const targetEl = targetId ? document.getElementById(targetId) : null;
-        if (!targetEl) {
-            return;
-        }
+    const targetId = copyBtn.getAttribute("data-copy-target");
+    const targetEl = targetId ? document.getElementById(targetId) : null;
+    if (!targetEl) {
+        return;
+    }
 
-        const code = targetEl.textContent.trim();
-        const originalText = copyBtn.textContent;
-        try {
-            if (navigator.clipboard && navigator.clipboard.writeText) {
-                await navigator.clipboard.writeText(code);
-            } else {
-                const temp = document.createElement("textarea");
-                temp.value = code;
-                document.body.appendChild(temp);
-                temp.select();
-                document.execCommand("copy");
-                document.body.removeChild(temp);
-            }
-            copyBtn.textContent = "Copied!";
-            setTimeout(() => {
-                copyBtn.textContent = originalText;
-            }, 1800);
-        } catch (err) {
-            copyBtn.textContent = "Copy failed";
-            setTimeout(() => {
-                copyBtn.textContent = originalText;
-            }, 1800);
+    const code = targetEl.textContent.trim();
+    const originalText = copyBtn.textContent;
+    try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(code);
+        } else {
+            const temp = document.createElement("textarea");
+            temp.value = code;
+            document.body.appendChild(temp);
+            temp.select();
+            document.execCommand("copy");
+            document.body.removeChild(temp);
         }
-    });
+        copyBtn.textContent = "Copied!";
+        setTimeout(() => {
+            copyBtn.textContent = originalText;
+        }, 1800);
+    } catch (err) {
+        copyBtn.textContent = "Copy failed";
+        setTimeout(() => {
+            copyBtn.textContent = originalText;
+        }, 1800);
+    }
 });
 
 document.addEventListener("DOMContentLoaded", () => {
@@ -147,13 +145,146 @@ document.addEventListener("DOMContentLoaded", () => {
     updateCustomSplitUI();
 });
 
+document.addEventListener("submit", (event) => {
+    const form = event.target.closest("form[data-confirm]");
+    if (!form) {
+        return;
+    }
+    const message = form.getAttribute("data-confirm");
+    if (message && !window.confirm(message)) {
+        event.preventDefault();
+    }
+});
+
 document.addEventListener("DOMContentLoaded", () => {
-    document.querySelectorAll("form[data-confirm]").forEach((form) => {
-        form.addEventListener("submit", (event) => {
-            const message = form.getAttribute("data-confirm");
-            if (message && !window.confirm(message)) {
-                event.preventDefault();
+    const container = document.getElementById("live-sync-container");
+    if (!container) {
+        return;
+    }
+
+    const liveUrl = container.getAttribute("data-live-url");
+    const baseInterval = Math.max(3000, parseInt(container.getAttribute("data-live-interval") || "15000", 10));
+    if (!liveUrl) {
+        return;
+    }
+
+    const statusBanner = document.getElementById("live-sync-status");
+    let timerId = null;
+    let inFlight = false;
+    let stopped = false;
+    let failures = 0;
+    let currentEtag = null;
+
+    const showStatusNotice = (message, linkHref, linkLabel) => {
+        if (!statusBanner) {
+            return;
+        }
+        statusBanner.textContent = message + " ";
+        if (linkHref && linkLabel) {
+            const link = document.createElement("a");
+            link.href = linkHref;
+            link.textContent = linkLabel;
+            link.className = "link-muted";
+            statusBanner.appendChild(link);
+        }
+        statusBanner.hidden = false;
+    };
+
+    const clearTimer = () => {
+        if (timerId !== null) {
+            clearTimeout(timerId);
+            timerId = null;
+        }
+    };
+
+    const scheduleNext = () => {
+        clearTimer();
+        if (stopped || document.hidden) {
+            return;
+        }
+        const delay = failures === 0
+            ? baseInterval
+            : Math.min(60000, baseInterval * Math.pow(2, Math.min(failures, 4)));
+        timerId = setTimeout(pollOnce, delay);
+    };
+
+    const isEditingInsideContainer = () => {
+        const active = document.activeElement;
+        if (!active || !container.contains(active)) {
+            return false;
+        }
+        const tag = active.tagName;
+        return tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA";
+    };
+
+    const pollOnce = async () => {
+        if (stopped || document.hidden || inFlight) {
+            return;
+        }
+        inFlight = true;
+        try {
+            const headers = { "X-Requested-With": "XMLHttpRequest" };
+            if (currentEtag) {
+                headers["If-None-Match"] = currentEtag;
             }
-        });
+            const response = await fetch(liveUrl, {
+                method: "GET",
+                headers,
+                credentials: "same-origin",
+                redirect: "manual"
+            });
+
+            if (response.type === "opaqueredirect" || response.status === 401) {
+                stopped = true;
+                clearTimer();
+                showStatusNotice("Your session has expired.", "/login", "Log in again");
+                return;
+            }
+
+            if (response.status === 403 || response.status === 404) {
+                stopped = true;
+                clearTimer();
+                showStatusNotice("This group is no longer accessible.", "/groups", "Back to groups");
+                return;
+            }
+
+            if (response.status === 304) {
+                failures = 0;
+                return;
+            }
+
+            if (!response.ok) {
+                failures += 1;
+                return;
+            }
+
+            failures = 0;
+            const nextEtag = response.headers.get("ETag");
+            if (nextEtag) {
+                currentEtag = nextEtag;
+            }
+
+            const html = await response.text();
+            if (!isEditingInsideContainer()) {
+                const scrollY = window.scrollY;
+                container.innerHTML = html;
+                window.scrollTo(0, scrollY);
+            }
+        } catch (err) {
+            failures += 1;
+        } finally {
+            inFlight = false;
+            scheduleNext();
+        }
+    };
+
+    document.addEventListener("visibilitychange", () => {
+        if (document.hidden) {
+            clearTimer();
+        } else if (!stopped) {
+            pollOnce();
+        }
     });
+
+    scheduleNext();
 });

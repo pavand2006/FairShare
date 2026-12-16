@@ -36,6 +36,13 @@ public class GroupMember {
     @Column(name = "joined_at", nullable = false, updatable = false)
     private Instant joinedAt;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "status", nullable = false, length = 20, columnDefinition = "varchar(20) default 'ACTIVE'")
+    private MembershipStatus status = MembershipStatus.ACTIVE;
+
+    @Column(name = "left_at")
+    private Instant leftAt;
+
     protected GroupMember() {
     }
 
@@ -74,5 +81,21 @@ public class GroupMember {
 
     public Instant getJoinedAt() {
         return joinedAt;
+    }
+
+    public MembershipStatus getStatus() {
+        return status != null ? status : MembershipStatus.ACTIVE;
+    }
+
+    public void setStatus(MembershipStatus status) {
+        this.status = status != null ? status : MembershipStatus.ACTIVE;
+    }
+
+    public Instant getLeftAt() {
+        return leftAt;
+    }
+
+    public void setLeftAt(Instant leftAt) {
+        this.leftAt = leftAt;
     }
 }

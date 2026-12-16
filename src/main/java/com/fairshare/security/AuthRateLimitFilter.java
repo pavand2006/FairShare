@@ -36,7 +36,7 @@ public class AuthRateLimitFilter extends OncePerRequestFilter {
             return true;
         }
         String path = request.getRequestURI();
-        return !"/login".equals(path) && !"/register".equals(path);
+        return !"/login".equals(path) && !"/register".equals(path) && !"/oauth2/google".equals(path);
     }
 
     @Override

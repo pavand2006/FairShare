@@ -1,7 +1,11 @@
 package com.fairshare.config;
 
 import com.fairshare.security.AuthRateLimitFilter;
+import com.fairshare.security.FairShareOidcUserService;
 import com.fairshare.security.JpaPersistentTokenRepository;
+import com.fairshare.security.OAuth2AuthenticationFailureHandler;
+import com.fairshare.security.OAuth2AuthenticationSuccessHandler;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -11,6 +15,7 @@ import org.springframework.security.config.annotation.web.configuration.EnableWe
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.RememberMeServices;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
@@ -63,12 +68,21 @@ public class SecurityConfig {
     public SecurityFilterChain securityFilterChain(
             HttpSecurity http,
             RememberMeServices rememberMeServices,
+            ObjectProvider<ClientRegistrationRepository> clientRegistrationRepositoryProvider,
+            FairShareOidcUserService fairShareOidcUserService,
+            OAuth2AuthenticationSuccessHandler oauth2SuccessHandler,
+            OAuth2AuthenticationFailureHandler oauth2FailureHandler,
             @Value("${fairshare.security.remember-me-key}") String rememberMeKey) throws Exception {
+        boolean googleOAuthEnabled = clientRegistrationRepositoryProvider.getIfAvailable() != null;
+        String formActionDirective = googleOAuthEnabled
+                ? "form-action 'self' https://accounts.google.com"
+                : "form-action 'self'";
+
         http
             .addFilterBefore(authRateLimitFilter, UsernamePasswordAuthenticationFilter.class)
             .authorizeHttpRequests(auth -> auth
-                .requestMatchers("/", "/login", "/register", "/health", "/css/**", "/js/**", "/favicon.svg").permitAll()
-                .requestMatchers("/dashboard", "/dashboard/**", "/groups", "/groups/**", "/expenses", "/expenses/**").authenticated()
+                .requestMatchers("/", "/login", "/register", "/oauth2/google", "/health", "/css/**", "/js/**", "/favicon.svg").permitAll()
+                .requestMatchers("/dashboard", "/dashboard/**", "/groups", "/groups/**", "/expenses", "/expenses/**", "/settings", "/account/**").authenticated()
                 .anyRequest().authenticated()
             )
             .sessionManagement(session -> session
@@ -80,7 +94,7 @@ public class SecurityConfig {
                 .referrerPolicy(referrer -> referrer
                     .policy(ReferrerPolicyHeaderWriter.ReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN))
                 .contentSecurityPolicy(csp -> csp
-                    .policyDirectives("default-src 'self'; style-src 'self'; script-src 'self'; img-src 'self' data:; font-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"))
+                    .policyDirectives("default-src 'self'; style-src 'self'; script-src 'self'; img-src 'self' data:; font-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'self'; " + formActionDirective))
                 .addHeaderWriter(new StaticHeadersWriter(
                     "Permissions-Policy", "camera=(), microphone=(), geolocation=()"))
             )
@@ -104,6 +118,15 @@ public class SecurityConfig {
                 .deleteCookies("JSESSIONID", "remember-me")
                 .permitAll()
             );
+
+        if (googleOAuthEnabled) {
+            http.oauth2Login(oauth2 -> oauth2
+                    .loginPage("/login")
+                    .userInfoEndpoint(userInfo -> userInfo.oidcUserService(fairShareOidcUserService))
+                    .successHandler(oauth2SuccessHandler)
+                    .failureHandler(oauth2FailureHandler)
+            );
+        }
 
         return http.build();
     }
