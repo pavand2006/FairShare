@@ -126,9 +126,18 @@ class GoogleOAuthIntegrationTests {
         assertThat(csp).contains("default-src 'self'");
         assertThat(csp).contains("object-src 'none'");
 
-        mockMvc.perform(get("/register"))
+        String loginHtml = loginPage.getResponse().getContentAsString();
+        assertThat(loginHtml.split("Keep me signed in for 30 days", -1)).hasSize(2);
+        assertThat(loginHtml).contains("id=\"remember-me\" name=\"remember-me\" type=\"checkbox\">");
+        assertThat(loginHtml).contains("id=\"google-remember-me-hidden\" name=\"rememberMe\" value=\"false\"");
+        assertThat(loginHtml).doesNotContain("id=\"google-remember-me\"");
+
+        MvcResult registerPage = mockMvc.perform(get("/register"))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("Continue with Google")));
+                .andExpect(content().string(containsString("Continue with Google")))
+                .andReturn();
+        String registerHtml = registerPage.getResponse().getContentAsString();
+        assertThat(registerHtml).contains("id=\"google-remember-me\" name=\"rememberMe\" type=\"checkbox\" value=\"true\">");
     }
 
     @Test

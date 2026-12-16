@@ -288,3 +288,20 @@ document.addEventListener("DOMContentLoaded", () => {
 
     scheduleNext();
 });
+
+document.addEventListener("DOMContentLoaded", () => {
+    const sharedRememberMe = document.getElementById("remember-me");
+    const googleRememberHidden = document.getElementById("google-remember-me-hidden");
+    const oauthForm = googleRememberHidden ? googleRememberHidden.closest("form") : null;
+
+    if (sharedRememberMe && googleRememberHidden) {
+        const syncRememberMe = () => {
+            googleRememberHidden.value = sharedRememberMe.checked ? "true" : "false";
+        };
+        syncRememberMe();
+        sharedRememberMe.addEventListener("change", syncRememberMe);
+        if (oauthForm) {
+            oauthForm.addEventListener("submit", syncRememberMe);
+        }
+    }
+});
