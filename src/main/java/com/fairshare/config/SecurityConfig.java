@@ -5,6 +5,7 @@ import com.fairshare.security.FairShareOidcUserService;
 import com.fairshare.security.JpaPersistentTokenRepository;
 import com.fairshare.security.OAuth2AuthenticationFailureHandler;
 import com.fairshare.security.OAuth2AuthenticationSuccessHandler;
+import com.fairshare.security.PasswordAuthenticationSuccessHandler;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -70,6 +71,7 @@ public class SecurityConfig {
             RememberMeServices rememberMeServices,
             ObjectProvider<ClientRegistrationRepository> clientRegistrationRepositoryProvider,
             FairShareOidcUserService fairShareOidcUserService,
+            PasswordAuthenticationSuccessHandler passwordSuccessHandler,
             OAuth2AuthenticationSuccessHandler oauth2SuccessHandler,
             OAuth2AuthenticationFailureHandler oauth2FailureHandler,
             @Value("${fairshare.security.remember-me-key}") String rememberMeKey) throws Exception {
@@ -103,7 +105,7 @@ public class SecurityConfig {
                 .loginProcessingUrl("/login")
                 .usernameParameter("email")
                 .passwordParameter("password")
-                .defaultSuccessUrl("/dashboard", true)
+                .successHandler(passwordSuccessHandler)
                 .failureUrl("/login?error")
                 .permitAll()
             )

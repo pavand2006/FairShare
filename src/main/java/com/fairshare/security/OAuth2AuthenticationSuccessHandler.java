@@ -1,5 +1,6 @@
 package com.fairshare.security;
 
+import com.fairshare.service.LoginNotificationService;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletRequestWrapper;
@@ -18,9 +19,13 @@ import org.springframework.stereotype.Component;
 public class OAuth2AuthenticationSuccessHandler implements AuthenticationSuccessHandler {
 
     private final RememberMeServices rememberMeServices;
+    private final LoginNotificationService loginNotificationService;
 
-    public OAuth2AuthenticationSuccessHandler(RememberMeServices rememberMeServices) {
+    public OAuth2AuthenticationSuccessHandler(
+            RememberMeServices rememberMeServices,
+            LoginNotificationService loginNotificationService) {
         this.rememberMeServices = rememberMeServices;
+        this.loginNotificationService = loginNotificationService;
     }
 
     @Override
@@ -61,6 +66,7 @@ public class OAuth2AuthenticationSuccessHandler implements AuthenticationSuccess
             rememberMeServices.loginSuccess(wrappedRequest, response, authentication);
         }
 
+        loginNotificationService.notifyLoginAsync(authentication, "Google", request);
         response.sendRedirect("/dashboard");
     }
 }

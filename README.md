@@ -72,3 +72,17 @@ Google Sign-In is enabled automatically when both `GOOGLE_CLIENT_ID` and `GOOGLE
    - Production (Render): `https://<your-render-domain>/login/oauth2/code/google`
 3. Set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in your environment (or Render dashboard).
 4. Existing password users are never auto-linked by email; they can log in with their password and link Google from **Settings** after confirming their current password.
+
+## Optional Transactional Email (Brevo v3 HTTPS API)
+
+Transactional email delivery is disabled by default (`EMAIL_ENABLED=false`, backed by `NoOpEmailService`).
+
+To enable email delivery via Brevo:
+1. Verify a sender address/domain in Brevo and create a Brevo v3 API key.
+2. Set the environment variables:
+   - `EMAIL_ENABLED=true`
+   - `BREVO_API_KEY=<your-brevo-api-key>`
+   - `EMAIL_FROM_ADDRESS=<verified-sender-email>`
+   - `EMAIL_FROM_NAME=FairShare` (optional; defaults to `FairShare`)
+3. If `EMAIL_ENABLED=true` and `BREVO_API_KEY` or `EMAIL_FROM_ADDRESS` is missing, the application fails fast at startup.
+4. When email is enabled, explicit password and Google sign-ins asynchronously send a security notification (`New sign-in to your FairShare account`); remember-me restorations, failed logins, account linking, polling, and logouts do not trigger notifications.
