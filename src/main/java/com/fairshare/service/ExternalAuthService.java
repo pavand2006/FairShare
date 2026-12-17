@@ -6,24 +6,39 @@ import com.fairshare.model.User;
 import com.fairshare.repository.ExternalIdentityRepository;
 import com.fairshare.repository.UserRepository;
 import java.util.Optional;
+import org.hibernate.Hibernate;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 @Service
 public class ExternalAuthService {
 
     private final UserRepository userRepository;
     private final ExternalIdentityRepository externalIdentityRepository;
+    private final TransactionTemplate readOnlyNewTx;
+    private final TransactionTemplate writeNewTx;
 
     public ExternalAuthService(
             UserRepository userRepository,
-            ExternalIdentityRepository externalIdentityRepository) {
+            ExternalIdentityRepository externalIdentityRepository,
+            PlatformTransactionManager transactionManager) {
         this.userRepository = userRepository;
         this.externalIdentityRepository = externalIdentityRepository;
+
+        TransactionTemplate readTemplate = new TransactionTemplate(transactionManager);
+        readTemplate.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+        readTemplate.setReadOnly(true);
+        this.readOnlyNewTx = readTemplate;
+
+        TransactionTemplate writeTemplate = new TransactionTemplate(transactionManager);
+        writeTemplate.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+        this.writeNewTx = writeTemplate;
     }
 
-    @Transactional
     public User authenticateOrRegisterGoogleUser(
             String subject,
             String rawEmail,
@@ -33,35 +48,49 @@ public class ExternalAuthService {
         validateOidcClaims(subject, rawEmail, emailVerified);
         String normalizedEmail = UserService.normalizeEmail(rawEmail);
 
-        Optional<ExternalIdentity> existingIdentity = externalIdentityRepository
-                .findByProviderAndProviderSubject(AuthProvider.GOOGLE, subject);
-        if (existingIdentity.isPresent()) {
-            return existingIdentity.get().getUser();
-        }
-
-        if (userRepository.findByEmail(normalizedEmail).isPresent()) {
-            throw new OAuthAccountLinkRequiredException(
-                    "An account with this email already exists. Log in with your password first, then link Google from Settings.");
+        Optional<User> existing = findExistingGoogleOrThrowConflict(subject, normalizedEmail);
+        if (existing.isPresent()) {
+            return existing.get();
         }
 
         String displayName = resolveDisplayName(rawName, normalizedEmail);
         try {
-            User newUser = userRepository.saveAndFlush(new User(displayName, normalizedEmail, null));
-            externalIdentityRepository.saveAndFlush(
-                    new ExternalIdentity(newUser, AuthProvider.GOOGLE, subject, normalizedEmail));
-            return newUser;
+            return writeNewTx.execute(status -> {
+                User newUser = userRepository.saveAndFlush(new User(displayName, normalizedEmail, null));
+                externalIdentityRepository.saveAndFlush(
+                        new ExternalIdentity(newUser, AuthProvider.GOOGLE, subject, normalizedEmail));
+                return newUser;
+            });
         } catch (DataIntegrityViolationException ex) {
-            Optional<ExternalIdentity> concurrentIdentity = externalIdentityRepository
+            // Insert transaction has rolled back cleanly; run conflict recovery in a fresh transaction
+            // so PostgreSQL does not reject queries with SQLSTATE 25P02 (aborted transaction).
+            return findExistingGoogleOrThrowConflict(subject, normalizedEmail)
+                    .orElseThrow(() -> ex);
+        }
+    }
+
+    private Optional<User> findExistingGoogleOrThrowConflict(String subject, String normalizedEmail) {
+        return readOnlyNewTx.execute(status -> {
+            Optional<ExternalIdentity> existingIdentity = externalIdentityRepository
                     .findByProviderAndProviderSubject(AuthProvider.GOOGLE, subject);
-            if (concurrentIdentity.isPresent()) {
-                return concurrentIdentity.get().getUser();
+            if (existingIdentity.isPresent()) {
+                User user = existingIdentity.get().getUser();
+                Hibernate.initialize(user);
+                return Optional.of(user);
             }
-            if (userRepository.findByEmail(normalizedEmail).isPresent()) {
+            Optional<User> byEmail = userRepository.findByEmail(normalizedEmail);
+            if (byEmail.isPresent()) {
+                User existingUser = byEmail.get();
+                Optional<ExternalIdentity> linkedGoogle = externalIdentityRepository
+                        .findByUserIdAndProvider(existingUser.getId(), AuthProvider.GOOGLE);
+                if (linkedGoogle.isPresent() && subject.equals(linkedGoogle.get().getProviderSubject())) {
+                    return Optional.of(existingUser);
+                }
                 throw new OAuthAccountLinkRequiredException(
                         "An account with this email already exists. Log in with your password first, then link Google from Settings.");
             }
-            throw ex;
-        }
+            return Optional.empty();
+        });
     }
 
     @Transactional

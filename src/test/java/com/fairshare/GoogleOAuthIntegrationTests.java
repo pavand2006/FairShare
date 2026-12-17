@@ -29,8 +29,14 @@ import jakarta.servlet.http.Cookie;
 import java.sql.Connection;
 import java.sql.Statement;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 import javax.sql.DataSource;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -442,6 +448,41 @@ class GoogleOAuthIntegrationTests {
                         request, response, (OAuth2AuthenticationException) ex));
 
         assertThat(response.getRedirectedUrl()).isEqualTo("/login?oauthError=failed");
+    }
+
+    @Test
+    void concurrentFirstTimeGoogleRegistrationsProduceSingleUserAndIdentity() throws Exception {
+        int threads = 4;
+        ExecutorService pool = Executors.newFixedThreadPool(threads);
+        CountDownLatch ready = new CountDownLatch(threads);
+        CountDownLatch start = new CountDownLatch(1);
+        List<Future<Long>> futures = new ArrayList<>();
+
+        try {
+            for (int i = 0; i < threads; i++) {
+                futures.add(pool.submit(() -> {
+                    ready.countDown();
+                    start.await(5, TimeUnit.SECONDS);
+                    OidcUser oidcUser = buildOidcUser(
+                            "google-sub-concurrent", "concurrent-g@example.com", "Concurrent Google", true);
+                    return processOidc(oidcUser, new MockHttpSession()).getId();
+                }));
+            }
+            assertThat(ready.await(5, TimeUnit.SECONDS)).isTrue();
+            start.countDown();
+
+            List<Long> userIds = new ArrayList<>();
+            for (Future<Long> f : futures) {
+                userIds.add(f.get(10, TimeUnit.SECONDS));
+            }
+            assertThat(userIds).hasSize(threads);
+            assertThat(userIds.stream().distinct().count()).isEqualTo(1);
+        } finally {
+            pool.shutdownNow();
+        }
+
+        assertThat(userRepository.count()).isEqualTo(1);
+        assertThat(externalIdentityRepository.count()).isEqualTo(1);
     }
 
     private FairShareUserDetails processOidc(OidcUser oidcUser, MockHttpSession session) {
