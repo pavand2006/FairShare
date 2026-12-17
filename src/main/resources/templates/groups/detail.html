@@ -21,6 +21,10 @@
                 <div class="alert alert-success" th:if="${successMessage}" th:text="${successMessage}"></div>
                 <div class="alert alert-error" th:if="${errorMessage}" th:text="${errorMessage}"></div>
 
+                <div id="live-sync-container"
+                     th:fragment="groupDetailLive"
+                     th:attr="data-live-url=@{/groups/{id}/live(id=${detail.group.id})}"
+                     data-live-interval="5000">
                 <section class="action-bar" aria-label="Group overview">
                     <div class="action-bar-copy">
                         <div class="detail-badges">
@@ -40,10 +44,6 @@
                     </div>
                 </section>
 
-                <div id="live-sync-container"
-                     th:fragment="groupDetailLive"
-                     th:attr="data-live-url=@{/groups/{id}/live(id=${detail.group.id})}"
-                     data-live-interval="5000">
                 <section class="panels-grid">
                     <article class="panel">
                         <div class="panel-header">
@@ -234,7 +234,6 @@
                         </article>
                     </div>
                 </section>
-                </div>
 
                 <section class="panel" aria-label="Group management">
                     <div class="panel-header">
@@ -289,6 +288,7 @@
                         </form>
                     </div>
                 </section>
+                </div>
             </main>
         </div>
     </div>

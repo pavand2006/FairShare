@@ -260,12 +260,11 @@ document.addEventListener("DOMContentLoaded", () => {
 
             failures = 0;
             const nextEtag = response.headers.get("ETag");
-            if (nextEtag) {
-                currentEtag = nextEtag;
-            }
-
             const html = await response.text();
             if (!isEditingInsideContainer()) {
+                if (nextEtag) {
+                    currentEtag = nextEtag;
+                }
                 const scrollY = window.scrollY;
                 container.innerHTML = html;
                 window.scrollTo(0, scrollY);

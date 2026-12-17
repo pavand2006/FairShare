@@ -217,4 +217,84 @@ class LiveSyncIntegrationTests {
                 .andExpect(status().isOk())
                 .andExpect(content().string(not(containsString("live-sync-container"))));
     }
+
+    @Test
+    void ownershipTransferUpdatesOwnerAndMemberManagementControlsViaLiveEndpointAndEnforcesServerAuth() throws Exception {
+        MockHttpSession aliceSession = loginAs("alice@example.com");
+        MockHttpSession bobSession = loginAs("bob@example.com");
+
+        // Initial Live Sync state: Alice sees owner controls, Bob sees Leave Group
+        MvcResult aliceInitial = mockMvc.perform(get("/groups/" + group.getId() + "/live").session(aliceSession))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Transfer Ownership")))
+                .andExpect(content().string(containsString("Delete Group")))
+                .andExpect(content().string(not(containsString("Leave Group"))))
+                .andReturn();
+        String aliceInitialEtag = aliceInitial.getResponse().getHeader(HttpHeaders.ETAG);
+
+        MvcResult bobInitial = mockMvc.perform(get("/groups/" + group.getId() + "/live").session(bobSession))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Leave Group")))
+                .andExpect(content().string(not(containsString("Transfer Ownership"))))
+                .andExpect(content().string(not(containsString("Delete Group"))))
+                .andReturn();
+        String bobInitialEtag = bobInitial.getResponse().getHeader(HttpHeaders.ETAG);
+
+        // Alice transfers ownership to Bob
+        mockMvc.perform(post("/groups/" + group.getId() + "/transfer-ownership")
+                        .session(aliceSession)
+                        .with(csrf())
+                        .param("newOwnerUserId", bob.getId().toString()))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/groups/" + group.getId()));
+
+        // Bob's next poll receives updated ETag, owner controls (with CSRF), and no Leave Group button
+        MvcResult bobAfter = mockMvc.perform(get("/groups/" + group.getId() + "/live").session(bobSession)
+                        .header(HttpHeaders.IF_NONE_MATCH, bobInitialEtag))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Transfer Ownership")))
+                .andExpect(content().string(containsString("Delete Group")))
+                .andExpect(content().string(containsString("name=\"_csrf\"")))
+                .andExpect(content().string(not(containsString("Leave Group"))))
+                .andReturn();
+        String bobAfterEtag = bobAfter.getResponse().getHeader(HttpHeaders.ETAG);
+        assertThat(bobAfterEtag).isNotEqualTo(bobInitialEtag);
+
+        mockMvc.perform(get("/groups/" + group.getId() + "/live").session(bobSession)
+                        .header(HttpHeaders.IF_NONE_MATCH, bobAfterEtag))
+                .andExpect(status().isNotModified());
+
+        // Alice's next poll receives updated ETag, Leave Group (with CSRF), and stale owner controls are gone
+        MvcResult aliceAfter = mockMvc.perform(get("/groups/" + group.getId() + "/live").session(aliceSession)
+                        .header(HttpHeaders.IF_NONE_MATCH, aliceInitialEtag))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Leave Group")))
+                .andExpect(content().string(containsString("name=\"_csrf\"")))
+                .andExpect(content().string(not(containsString("Transfer Ownership"))))
+                .andExpect(content().string(not(containsString("Delete Group"))))
+                .andReturn();
+        String aliceAfterEtag = aliceAfter.getResponse().getHeader(HttpHeaders.ETAG);
+        assertThat(aliceAfterEtag).isNotEqualTo(aliceInitialEtag);
+
+        // Server-side authorization rejects Alice (former owner) attempting owner-only operations
+        mockMvc.perform(post("/groups/" + group.getId() + "/transfer-ownership")
+                        .session(aliceSession)
+                        .with(csrf())
+                        .param("newOwnerUserId", bob.getId().toString()))
+                .andExpect(status().isForbidden());
+
+        mockMvc.perform(post("/groups/" + group.getId() + "/delete")
+                        .session(aliceSession)
+                        .with(csrf())
+                        .param("confirmName", "Live Sync Group"))
+                .andExpect(status().isForbidden());
+
+        // Bob (new owner) can perform owner-only operations
+        mockMvc.perform(post("/groups/" + group.getId() + "/delete")
+                        .session(bobSession)
+                        .with(csrf())
+                        .param("confirmName", "Live Sync Group"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/groups"));
+    }
 }
