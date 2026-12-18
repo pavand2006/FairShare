@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Privacy Policy &mdash; FairShare</title>
+    <link rel="icon" type="image/svg+xml" th:href="@{/favicon.svg}">
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body class="landing-body">
+    <header class="site-header">
+        <div class="site-header-inner">
+            <a class="brand-lockup" th:href="@{/}">
+                <span class="brand-icon" aria-hidden="true">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M6 4h12M6 9h12M6 4v16M11 9l6 11"/>
+                    </svg>
+                </span>
+                <span>FairShare</span>
+            </a>
+            <nav class="site-nav" aria-label="Primary">
+                <a class="btn btn-secondary btn-sm" th:href="@{/login}">Log in</a>
+                <a class="btn btn-primary btn-sm" th:href="@{/register}">Create account</a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="legal-main">
+        <article class="legal-card">
+            <div class="legal-header">
+                <span class="hero-pill">Legal &amp; Transparency</span>
+                <h1>Privacy Policy</h1>
+                <p class="legal-meta">Applies to FairShare (<a th:href="@{/}">fairshare-v11.onrender.com</a>) &middot; Last updated: December 19, 2026</p>
+            </div>
+
+            <section class="legal-section">
+                <h2>1. Overview</h2>
+                <p>
+                    FairShare is a shared expense tracking and settlement ledger application. This Privacy Policy describes what information FairShare collects, how it is used to operate the application, and how it is stored and shared within your groups.
+                </p>
+            </section>
+
+            <section class="legal-section">
+                <h2>2. Account Information We Collect</h2>
+                <ul>
+                    <li><strong>Registration details:</strong> When you create an account, we collect your name, normalized email address, and account creation timestamp.</li>
+                    <li><strong>Password authentication:</strong> If you register with an email and password, your password is hashed using BCrypt before storage. Plaintext passwords are never stored.</li>
+                    <li><strong>Session revocation counter:</strong> FairShare maintains an internal per-account session version number to invalidate older active sessions after a password reset.</li>
+                </ul>
+            </section>
+
+            <section class="legal-section">
+                <h2>3. Google OAuth Sign-In</h2>
+                <p>
+                    When Google Sign-In is enabled and you choose <em>Continue with Google</em>, FairShare requests the <code>openid</code>, <code>profile</code>, and <code>email</code> scopes from Google.
+                </p>
+                <ul>
+                    <li>FairShare requires a verified email address from Google and stores your Google subject identifier (<code>sub</code>), provider email, and display name to link your Google identity to your FairShare account.</li>
+                    <li>Existing password-based FairShare accounts are never automatically linked to Google by matching email address alone; explicit password verification in Settings is required to link Google.</li>
+                </ul>
+            </section>
+
+            <section class="legal-section">
+                <h2>4. Groups, Expenses, Balances &amp; Settlements</h2>
+                <p>
+                    To provide shared expense tracking, FairShare stores the groups you create or join (group name, optional description, category, invitation code, and membership role/status), expenses (description, amount in INR, category, split method, payer, creator, date, and per-participant split shares), and recorded settlements (sender, recipient, amount, payment method, date, and optional note).
+                </p>
+            </section>
+
+            <section class="legal-section">
+                <h2>5. Information Visible to Other Group Members</h2>
+                <p>
+                    Active members of a group can view:
+                </p>
+                <ul>
+                    <li>Your name, email address, and group role (<code>OWNER</code> or <code>MEMBER</code>).</li>
+                    <li>Expenses you paid for, created, or participate in, along with individual split shares.</li>
+                    <li>Your net group balance, suggested repayments involving you, and recorded settlement entries.</li>
+                </ul>
+            </section>
+
+            <section class="legal-section">
+                <h2>6. Cookies &amp; Session Management</h2>
+                <p>
+                    FairShare uses strictly necessary cookies to operate authentication and security:
+                </p>
+                <ul>
+                    <li><strong>Session cookie (<code>JSESSIONID</code>):</strong> Maintains your authenticated session and CSRF protection. Configured as <code>HttpOnly</code>, <code>SameSite=Lax</code>, and <code>Secure</code> over HTTPS in production.</li>
+                    <li><strong>Persistent login cookie (<code>remember-me</code>):</strong> Issued only if you explicitly select <em>Keep me signed in for 30 days</em>. Backed by rotating series/token records stored in the database for up to 30 days, and revoked on logout, password reset, or token mismatch.</li>
+                </ul>
+                <p>FairShare does not use advertising cookies or third-party analytics trackers.</p>
+            </section>
+
+            <section class="legal-section">
+                <h2>7. Transactional Emails (Brevo)</h2>
+                <p>
+                    When transactional email delivery is enabled, FairShare uses the <strong>Brevo</strong> HTTPS API to send:
+                </p>
+                <ul>
+                    <li><strong>Login security notifications:</strong> Sent after explicit password or Google sign-ins, containing your name, sign-in method, UTC timestamp, and browser/operating system derived from your request <code>User-Agent</code> header.</li>
+                    <li><strong>Password recovery emails:</strong> Sent when a reset is requested for an eligible password-enabled account, containing a single-use reset link valid for 15 minutes. FairShare stores only a SHA-256 hash of the reset token in the database.</li>
+                </ul>
+            </section>
+
+            <section class="legal-section">
+                <h2>8. Hosting, Database Storage &amp; Rate Limiting</h2>
+                <ul>
+                    <li><strong>Application hosting:</strong> FairShare runs as a containerized web service on <strong>Render</strong>.</li>
+                    <li><strong>Database storage:</strong> Persistent application data is stored in <strong>Neon PostgreSQL</strong>.</li>
+                    <li><strong>Abuse prevention:</strong> Authentication and password-reset rate limiters temporarily hold client IP addresses and SHA-256-hashed email identifiers in server memory to prevent brute-force and email abuse; these in-memory counters clear on server restart.</li>
+                </ul>
+            </section>
+
+            <section class="legal-section">
+                <h2>9. Data Retention &amp; Privacy Requests</h2>
+                <ul>
+                    <li><strong>Financial ledger integrity:</strong> Because shared expenses and settlements affect other group members' balances, shared expense records, split shares, settlements, and inactive membership records may need to be retained to preserve financial record integrity even when a member leaves a group or a group is soft-deleted, subject to applicable legal obligations.</li>
+                    <li><strong>Password reset tokens:</strong> Inactive, expired, or consumed reset tokens are pruned in bounded batches after a retention window (60 minutes by default).</li>
+                    <li><strong>Account &amp; data requests:</strong> Automated data export and self-service account deletion are not currently available in FairShare. You may contact support at <a href="mailto:fairshare1912@gmail.com">fairshare1912@gmail.com</a> to request access, correction, or deletion of your personal information. Requests are reviewed on a case-by-case basis, and shared expense records may be retained where necessary to preserve financial record integrity or meet applicable legal obligations.</li>
+                </ul>
+            </section>
+
+            <section class="legal-section">
+                <h2>10. Contact</h2>
+                <p>
+                    For privacy questions or support regarding FairShare, please contact support at <a href="mailto:fairshare1912@gmail.com">fairshare1912@gmail.com</a>.
+                </p>
+            </section>
+        </article>
+    </main>
+
+    <footer class="site-footer">
+        <p>FairShare &mdash; Shared expense tracking and settlement ledger. FairShare does not process or transfer money directly.</p>
+        <p class="footer-links">
+            <a th:href="@{/}">Home</a>
+            <span aria-hidden="true">&middot;</span>
+            <a th:href="@{/privacy}">Privacy Policy</a>
+            <span aria-hidden="true">&middot;</span>
+            <a th:href="@{/terms}">Terms of Service</a>
+        </p>
+    </footer>
+</body>
+</html>

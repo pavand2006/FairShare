@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Terms of Service &mdash; FairShare</title>
+    <link rel="icon" type="image/svg+xml" th:href="@{/favicon.svg}">
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body class="landing-body">
+    <header class="site-header">
+        <div class="site-header-inner">
+            <a class="brand-lockup" th:href="@{/}">
+                <span class="brand-icon" aria-hidden="true">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M6 4h12M6 9h12M6 4v16M11 9l6 11"/>
+                    </svg>
+                </span>
+                <span>FairShare</span>
+            </a>
+            <nav class="site-nav" aria-label="Primary">
+                <a class="btn btn-secondary btn-sm" th:href="@{/login}">Log in</a>
+                <a class="btn btn-primary btn-sm" th:href="@{/register}">Create account</a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="legal-main">
+        <article class="legal-card">
+            <div class="legal-header">
+                <span class="hero-pill">Legal &amp; Usage</span>
+                <h1>Terms of Service</h1>
+                <p class="legal-meta">Applies to FairShare (<a th:href="@{/}">fairshare-v11.onrender.com</a>) &middot; Last updated: December 19, 2026</p>
+            </div>
+
+            <section class="legal-section">
+                <h2>1. Purpose of FairShare</h2>
+                <p>
+                    FairShare is a shared expense tracking and settlement ledger application designed to help groups record shared bills, compute net balances, and view simplified repayment suggestions.
+                </p>
+                <p>
+                    <strong>No payment processing:</strong> FairShare does <strong>not</strong> process, hold, transfer, or guarantee actual money or payments. Recorded settlements reflect manual repayments logged by group members outside the application (such as Cash, UPI, or bank transfers).
+                </p>
+            </section>
+
+            <section class="legal-section">
+                <h2>2. User Responsibilities &amp; Accurate Records</h2>
+                <ul>
+                    <li>You are responsible for the accuracy of the expenses, split shares, and settlement records you enter into FairShare.</li>
+                    <li>You agree to provide accurate registration information and only invite or transact with people you intend to share group expenses with.</li>
+                </ul>
+            </section>
+
+            <section class="legal-section">
+                <h2>3. Account Security</h2>
+                <ul>
+                    <li>You are responsible for keeping your password, recovery links, and devices secure.</li>
+                    <li>You should not share your login credentials or password reset links with anyone. If you suspect unauthorized access, reset your password immediately.</li>
+                </ul>
+            </section>
+
+            <section class="legal-section">
+                <h2>4. Acceptable Use</h2>
+                <p>You agree not to:</p>
+                <ul>
+                    <li>Attempt to bypass authentication, rate limits, CSRF protections, or access groups you are not authorized to join.</li>
+                    <li>Use automated scripts to overload the service, probe endpoints, or trigger unsolicited password reset emails.</li>
+                    <li>Use FairShare for unlawful, fraudulent, or abusive activity.</li>
+                </ul>
+            </section>
+
+            <section class="legal-section">
+                <h2>5. Group Membership &amp; Shared Financial Records</h2>
+                <ul>
+                    <li><strong>Shared visibility:</strong> By joining a group, your name, email address, and group expense/settlement activity are visible to other active members of that group.</li>
+                    <li><strong>Ownership &amp; permissions:</strong> Group owners can transfer ownership or soft-delete a group once all member balances are settled to &#8377;0.00. Members can leave a group once their own net balance is &#8377;0.00.</li>
+                    <li><strong>Record preservation:</strong> To preserve accurate group accounting for remaining members, historical expenses, splits, and settlements remain archived even after a member leaves or a group is soft-deleted.</li>
+                </ul>
+            </section>
+
+            <section class="legal-section">
+                <h2>6. Service Availability &amp; Limitations</h2>
+                <ul>
+                    <li>FairShare is provided on an &ldquo;as is&rdquo; and &ldquo;as available&rdquo; basis without warranties of uninterrupted uptime or error-free operation.</li>
+                    <li>Features such as Google Sign-In or transactional email notifications depend on third-party providers and configuration and may be unavailable during maintenance or provider outages.</li>
+                    <li>To the extent permitted by law, the FairShare maintainer is not liable for disputes between group members, inaccurate user-entered records, or indirect damages arising from use of the service.</li>
+                </ul>
+            </section>
+
+            <section class="legal-section">
+                <h2>7. Changes &amp; Contact</h2>
+                <p>
+                    These Terms may be updated as FairShare evolves. Continued use of FairShare after updates indicates acceptance of the revised Terms. For questions or support, contact FairShare at <a href="mailto:fairshare1912@gmail.com">fairshare1912@gmail.com</a>.
+                </p>
+            </section>
+        </article>
+    </main>
+
+    <footer class="site-footer">
+        <p>FairShare &mdash; Shared expense tracking and settlement ledger. FairShare does not process or transfer money directly.</p>
+        <p class="footer-links">
+            <a th:href="@{/}">Home</a>
+            <span aria-hidden="true">&middot;</span>
+            <a th:href="@{/privacy}">Privacy Policy</a>
+            <span aria-hidden="true">&middot;</span>
+            <a th:href="@{/terms}">Terms of Service</a>
+        </p>
+    </footer>
+</body>
+</html>

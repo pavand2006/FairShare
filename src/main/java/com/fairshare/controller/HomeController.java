@@ -10,4 +10,14 @@ public class HomeController {
     public String home() {
         return "index";
     }
+
+    @GetMapping("/privacy")
+    public String privacyPolicy() {
+        return "privacy";
+    }
+
+    @GetMapping("/terms")
+    public String termsOfService() {
+        return "terms";
+    }
 }

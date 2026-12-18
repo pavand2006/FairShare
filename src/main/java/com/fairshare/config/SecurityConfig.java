@@ -116,6 +116,7 @@ public class SecurityConfig {
                 .requestMatchers(
                         "/", "/login", "/register", "/oauth2/google",
                         "/forgot-password", "/forgot-password/sent", "/reset-password",
+                        "/privacy", "/terms",
                         "/health", "/css/**", "/js/**", "/favicon.svg").permitAll()
                 .requestMatchers("/dashboard", "/dashboard/**", "/groups", "/groups/**", "/expenses", "/expenses/**", "/settings", "/account/**").authenticated()
                 .anyRequest().authenticated()
