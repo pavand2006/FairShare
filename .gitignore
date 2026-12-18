@@ -2,10 +2,14 @@
 target/
 !.mvn/wrapper/maven-wrapper.jar
 
-# H2 Database
+# H2 Database & Local Backups / Dumps
 data/
+data-backup-*
+*.h2.db
 *.mv.db
 *.trace.db
+*.dump
+*.sql.gz
 
 # IDEs
 .idea/
@@ -15,9 +19,13 @@ data/
 .classpath
 .project
 
-# OS, Env & Logs
+# OS, Env, Keys & Logs
 .DS_Store
 .env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.jks
 *.log
-
-/data-backup-*/

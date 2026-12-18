@@ -5,9 +5,18 @@ data/
 .vscode/
 *.iml
 *.log
+*.h2.db
 *.mv.db
 *.trace.db
+*.dump
+*.sql.gz
+*.pem
+*.key
+*.p12
+*.jks
 .DS_Store
 .env
+.env.*
+!.env.example
 
 data-backup-*
